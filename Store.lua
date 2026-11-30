@@ -25,6 +25,8 @@ S.DEFAULTS = {
     resetParty = true,    -- joining a new group clears the group chat     -- Combat chat: biggest hit per spell + the game's combat log
     hoverExpand = true,
     combatMinimize = true,
+    escMinimize = true,   -- Esc minimizes the open phone (other windows close as usual)
+    onTop = true,         -- open phone over action bars / buffs (minimized: under them)
     groupFeed = true,     -- minimized, in a group: the group chat's last lines (in and out of combat)
     idleMinutes = 5,      -- minimize when not used for this many minutes (0 = off) -- minimize when combat starts, restore when it ends
     animate = true,       -- smooth minimize / restore

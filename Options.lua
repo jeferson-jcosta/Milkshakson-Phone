@@ -8,6 +8,7 @@ function ns:BuildOptions(db)
     local R = function() if ns.Refresh then ns:Refresh() end end
 
     local p = UI:NewPanel("Phone", L.CFG_DESC)
+    if UI.FairPlay then UI:FairPlay(p, ns.localeCode) end -- fair play notice (all Milkshakson addons)
 
     UI:Section(p, L.CFG_CHAT_SECTION)
     UI:Check(p, L.CFG_CHAT, L.CFG_CHAT_TIP, function() return db.replaceChat end, function(v) ns:SetReplace(v) end)
@@ -23,6 +24,8 @@ function ns:BuildOptions(db)
         function() return db.align end, function(v) db.align = v; if ns.Redraw then ns:Redraw() end end)
     UI:Check(p, L.CFG_FIT, nil, function() return db.fitBubbles end, function(v) db.fitBubbles = v or nil; if ns.Redraw then ns:Redraw() end end)
     UI:Check(p, L.CFG_COMBAT, L.CFG_COMBAT_TIP, function() return db.combatMinimize end, function(v) db.combatMinimize = v end)
+    UI:Check(p, L.CFG_ESC, L.CFG_ESC_TIP, function() return db.escMinimize end, function(v) db.escMinimize = v; if ns.SyncEsc then ns:SyncEsc() end end)
+    UI:Check(p, L.CFG_ONTOP, L.CFG_ONTOP_TIP, function() return db.onTop end, function(v) db.onTop = v; if ns.SyncStrata then ns:SyncStrata() end end)
     UI:Check(p, L.CFG_GROUPFEED, L.CFG_GROUPFEED_TIP, function() return db.groupFeed end, function(v) db.groupFeed = v; if ns.UpdateFeed then ns:UpdateFeed() end end)
     UI:Slider(p, L.CFG_IDLE, 0, 30, 1, "%d min", function() return db.idleMinutes end,
         function(v) db.idleMinutes = math.floor(v + 0.5) end, L.CFG_IDLE_TIP)

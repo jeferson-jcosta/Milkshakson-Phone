@@ -1,6 +1,11 @@
 # Changelog - Milkshakson - Phone
 
 ## Unreleased
+- **Open phone on top**: while open (also when opened by the mouse) it shows over the action bars, buffs and unit frames; minimized it goes back under them. Option "Open phone on top of the action bars and buffs" (on).
+- Opened by the mouse over a pill: the **"Chats" + pills row stays at the bottom**, where it was under the mouse (the phone grows upward; the chat you read keeps its pill, dimmed), so you can move to another pill; it all goes when the mouse leaves.
+- Fix: after login / `/reload` the game's typing box showed over the minimized phone ("Chats" row) without typing; it also stays hidden when the game fades it in by itself.
+- **Esc minimizes the phone** (option, on): other open windows close as usual with the same Esc, also in combat; while typing, Esc only leaves the typing box.
+- **Fair play notice** at the top of the options page (and in About): the addon follows the game's rules, only shows what the game already tells you, every action needs your own click. MilkshaksonUI v12.
 - **Starts minimized** on login and `/reload`; the first restore opens your last chat (it is not marked read while minimized).
 - The **typing bar only shows inside a chat**: the chats list (no chat open) and the Combat chat give its room to the panes. Enter still opens the game's typing box there.
 - **Group feed**: minimized and in a party / raid, the group chat's last 3 messages show under the pills, **in and out of combat**; a click opens the chat. It goes away when you leave the group or the group chat is cleared. Option "Minimized, in a party / raid: show the group chat's last messages" (on).

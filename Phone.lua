@@ -328,10 +328,15 @@ function ns:SyncProfButtons()
     if not profBar then return end
     if InCombatLockdown and InCombatLockdown() then profPending = true; return end
     profPending = false
+    local strata = phone and phone:GetFrameStrata() or "LOW"
     local items = rawget(profBar, "items") or {}
     for _, it in ipairs(items) do
         local b = rawget(it, "click")
         if b then
+            if b:GetFrameStrata() ~= strata then -- follows the phone (option onTop)
+                b:SetFrameStrata(strata)
+                b:SetFrameLevel((profBar:GetFrameLevel() or 1) + 20)
+            end
             local show = it:IsShown() and profBar:IsVisible() and it.spell ~= nil
             b:ClearAllPoints()
             b:SetAllPoints(it)
@@ -791,8 +796,25 @@ function ns:SyncEditBox(min)
         ns:PlaceEditBox(true)
     end
     local hide = not ns.ChatBarShown(min) and not typing
+    ns.ebHidden = hide
+    ns.ebSetting = true
     e:SetAlpha(hide and 0 or 1)
+    ns.ebSetting = false
     if e.EnableMouse then e:EnableMouse(not hide) end
+end
+
+-- The game fades its typing box in and out by itself (chat window fading,
+-- "classic" chat style): while the phone wants it hidden, it stays at 0.
+function ns:GuardEditBox(e)
+    if ns.ebGuarded or not (hooksecurefunc and e and e.SetAlpha) then return end
+    ns.ebGuarded = true
+    hooksecurefunc(e, "SetAlpha", function(self, a)
+        if ns.ebSetting or not (ns.docked and ns.ebHidden) or (tonumber(a) or 0) <= 0 then return end
+        if self.HasFocus and self:HasFocus() then return end -- typing: shown
+        ns.ebSetting = true
+        self:SetAlpha(0)
+        ns.ebSetting = false
+    end)
 end
 
 local ebHome -- { parent, points } of the edit box before docking
@@ -806,13 +828,18 @@ local function DockEditBox(on)
         end
         e:SetParent(phone)
         ns.docked = true
-        ns:PlaceEditBox(false)
+        ns:GuardEditBox(e)
+        -- placed AND shown / hidden for the current state (minimized at login: hidden)
+        ns:SyncEditBox()
     elseif ebHome then
         e:SetParent(ebHome.parent)
         e:ClearAllPoints()
         for _, p in ipairs(ebHome.points) do e:SetPoint(unpack(p)) end
         ebHome = nil
         ns.docked = false
+        ns.ebHidden = false
+        e:SetAlpha(1) -- back home: the game's own look
+        if e.EnableMouse then e:EnableMouse(true) end
     end
 end
 
@@ -1834,14 +1861,34 @@ function ns:Layout()
     -- Minimized: the game's typing box (always shown with some chat styles) would sit
     -- over the header and take the mouse from the pills: invisible and click-through.
     ns:SyncEditBox(min)
+    ns:SyncEsc(min)
+    ns:SyncStrata(min)
     -- Two panes, like a desktop messenger: chats on the left, the open chat on the right.
     local function Panes(m)
         local bar = ns.ChatBarShown(m)
-        local bottom = bar and INPUT_H + 10 or ns.NO_BAR_BOTTOM -- no bar: the panes take its room
+        -- opened by the mouse over a pill (peek): the phone grows upward from its
+        -- bottom, so the "Chats" + pills row goes to the bottom edge, where it was
+        -- under the mouse; the input bar and the panes sit above it
+        local pk = (not m) and ns.peek and settings.min and true or false
+        local lift = pk and MINI_ROW or 0
+        local bottom = (bar and INPUT_H + 10 or ns.NO_BAR_BOTTOM) + lift -- no bar: the panes take its room
         listView:ClearAllPoints()
         listView:SetPoint("TOPLEFT", phone, "TOPLEFT", 0, -STATUS_H - TOP_H - (m and 0 or SEARCH_H))
         ns:PlaceProfBar(m)
         if searchRow then searchRow:SetShown(not m) end
+        if ns.miniRow then
+            ns.miniRow:ClearAllPoints()
+            if pk then
+                ns.miniRow:SetPoint("BOTTOMLEFT", phone, "BOTTOMLEFT")
+                ns.miniRow:SetPoint("BOTTOMRIGHT", phone, "BOTTOMRIGHT")
+            else
+                ns.miniRow:SetPoint("TOPLEFT", listHead, "BOTTOMLEFT")
+                ns.miniRow:SetPoint("TOPRIGHT", listHead, "BOTTOMRIGHT")
+            end
+        end
+        inputBar:ClearAllPoints()
+        inputBar:SetPoint("BOTTOMLEFT", 6, 6 + lift)
+        inputBar:SetPoint("BOTTOMRIGHT", -20, 6 + lift)
         if m then
             listView:SetPoint("BOTTOMRIGHT", phone, "BOTTOMRIGHT")
         else
@@ -1855,8 +1902,8 @@ function ns:Layout()
         listScroll:SetShown(not m)
         -- top bar: "Chats" + pills when minimized; drawer arrow + search when open
         local col = settings.listCollapsed and not m
-        listTitle:SetShown(m and true or false)
-        if ns.miniRow then ns.miniRow:SetShown(m and true or false) end
+        listTitle:SetShown((m or pk) and true or false)
+        if ns.miniRow then ns.miniRow:SetShown((m or pk) and true or false) end
         if searchBox then searchBox:SetShown(not m) end
         local hb = ns.headButtons
         if hb then
@@ -1967,7 +2014,10 @@ function ns:PlaceProfBar(m)
     if cfg then profBar:SetPoint("RIGHT", cfg, "LEFT", -6, 0) end
     profBar:Show()
     listTitle:ClearAllPoints()
-    listTitle:SetPoint("LEFT", listHead, "BOTTOMLEFT", 12, -math.floor(MINI_ROW / 2))
+    -- "Chats (n)" (and the pills after it) follow their row: under the top bar,
+    -- or at the bottom edge while opened by the mouse
+    if ns.miniRow then listTitle:SetPoint("LEFT", ns.miniRow, "LEFT", 12, 0)
+    else listTitle:SetPoint("LEFT", listHead, "BOTTOMLEFT", 12, -math.floor(MINI_ROW / 2)) end
 end
 
 -- Minimized and not moving: follow the rows (professions, pills) in the height.
@@ -1981,14 +2031,34 @@ local function FitMini()
 end
 ns.FitMini = FitMini
 
+-- Pills while opened by the mouse (peek): the ones there when it opened stay
+-- (the chat you read shows without its number, dimmed), new unread ones join.
+function ns:PeekPills()
+    local cur, out, seen = ns:MiniCounts(), {}, {}
+    local byId = {}
+    for _, x in ipairs(cur) do byId[x.id] = x end
+    for _, s in ipairs(ns.peekPills or {}) do
+        local x = byId[s.id]
+        if not x then
+            x = { id = s.id, label = s.label, ev = s.ev, n = 0, key = s.key }
+        end
+        out[#out + 1] = x
+        seen[s.id] = true
+    end
+    for _, x in ipairs(cur) do if not seen[x.id] then out[#out + 1] = x end end
+    return out
+end
+
 local function UpdatePills()
-    local list = (settings.min and not ns.peek) and ns:MiniCounts() or {}
+    local list = {}
+    if settings.min then list = ns.peek and ns:PeekPills() or ns:MiniCounts() end
     local prev
     for i, x in ipairs(list) do
         local b = Pill(i)
         local c = GameColor(x.ev)
         b.bg:SetColorTexture(c[1], c[2], c[3], 1)
-        b.text:SetText(x.label .. "  " .. (x.n > 99 and "99+" or x.n))
+        b.text:SetText(x.n > 0 and (x.label .. "  " .. (x.n > 99 and "99+" or x.n)) or x.label)
+        b:SetAlpha((x.n > 0 or x.key == openKey) and 1 or 0.55)
         b:SetWidth(Num(b.text:GetUnboundedStringWidth(), 60) + 20)
         b.key = x.key
         b:ClearAllPoints()
@@ -2099,7 +2169,10 @@ end
 
 -- Opens the phone on a chat while it stays minimized (mouse over a pill).
 function ns:Peek(key)
-    if not (settings.min and not ns.peek) then return end
+    if not settings.min or (ns.peek and openKey == key) then return end
+    -- the pills as they are now stay on screen while it is open this way;
+    -- already open by the mouse: just another chat (another pill)
+    if not ns.peek then ns.peekPills = ns:MiniCounts() end
     ns.peek = true
     ns.pendingOpen = nil
     openKey = key
@@ -2290,6 +2363,49 @@ function ns:Minimize(v)
     if not v then ns:Refresh() end
 end
 
+-- Open phone on top (option onTop): action bars, buffs and unit frames (MEDIUM)
+-- no longer cover it; minimized it goes back under them (LOW). The phone is not
+-- protected (fine in combat); the secure profession buttons follow out of combat.
+function ns:SyncStrata(min)
+    if not (phone and settings) then return end
+    if min == nil then min = settings.min and not ns.peek end
+    local want = (settings.onTop and not min) and "HIGH" or "LOW"
+    if phone:GetFrameStrata() ~= want then
+        phone:SetFrameStrata(want)
+        ns:SyncProfButtons()
+    end
+end
+
+-- Esc minimizes the open phone (option escMinimize). A small invisible frame in
+-- the game's UISpecialFrames is shown while the phone is open: Esc hides it
+-- together with any other open window (those close as usual, nothing errors)
+-- and its OnHide minimizes. No parent (hiding the UI with Alt+Z must not
+-- minimize) and nothing protected: fine in combat.
+function ns:SyncEsc(min)
+    if not (phone and settings) then return end
+    local f = ns.escFrame
+    if not f then
+        if type(UISpecialFrames) ~= "table" then return end
+        f = CreateFrame("Frame", "MilkshaksonPhoneEsc")
+        f:Hide()
+        f:SetScript("OnHide", function()
+            if ns.escSync then return end -- (our own sync, not Esc)
+            if settings.escMinimize and phone:IsShown() and not (settings.min and not ns.peek) then
+                Safe(ns.Minimize, ns, true)
+            end
+        end)
+        table.insert(UISpecialFrames, "MilkshaksonPhoneEsc") -- (a field of the game's table, never the table itself)
+        ns.escFrame = f
+    end
+    if min == nil then min = settings.min and not ns.peek end
+    local want = (settings.escMinimize and phone:IsShown() and not min) and true or false
+    if want ~= (f:IsShown() and true or false) then
+        ns.escSync = true
+        f:SetShown(want)
+        ns.escSync = false
+    end
+end
+
 -- Minimized + option: the mouse over the phone opens it, leaving closes it again
 -- (not while typing or with a menu open). Polled: child frames eat OnEnter/OnLeave.
 local hover = CreateFrame("Frame", nil, UIParent)
@@ -2359,6 +2475,7 @@ function ns:Toggle()
     else
         settings.shown = not phone:IsShown()
         phone:SetShown(settings.shown)
+        ns:SyncEsc()
     end
 end
 
