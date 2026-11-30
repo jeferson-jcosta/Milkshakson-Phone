@@ -1,6 +1,8 @@
 # Changelog - Milkshakson - Phone
 
 ## Unreleased
+
+## 0.7.0
 - **Open phone on top**: while open (also when opened by the mouse) it shows over the action bars, buffs and unit frames; minimized it goes back under them. Option "Open phone on top of the action bars and buffs" (on).
 - Opened by the mouse over a pill: the **"Chats" + pills row stays at the bottom**, where it was under the mouse (the phone grows upward; the chat you read keeps its pill, dimmed), so you can move to another pill; it all goes when the mouse leaves.
 - Fix: after login / `/reload` the game's typing box showed over the minimized phone ("Chats" row) without typing; it also stays hidden when the game fades it in by itself.

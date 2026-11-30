@@ -4,6 +4,25 @@
 local ADDON, ns = ...
 
 ns.NOTES = {
+    { v = "0.7.0",
+      en = {
+        "**Starts minimized**; the first restore opens your last chat.",
+        "**Open phone on top** of the action bars and buffs (option).",
+        "**Esc minimizes the phone** (option); other windows still close with the same Esc.",
+        "**Group feed**: minimized in a party / raid, the group chat's last 3 messages show under the pills.",
+        "The typing bar only shows inside a chat; the Chats + pills row stays when opened by the mouse.",
+        "Fix: the game's typing box no longer shows over the minimized phone after login.",
+        "**Fair play notice** in Options and About.",
+      },
+      pt = {
+        "**Começa minimizado**; ao restaurar a primeira vez abre seu último chat.",
+        "**Phone aberto por cima** das barras de ação e buffs (opção).",
+        "**Esc minimiza o phone** (opção); outras janelas fecham com o mesmo Esc.",
+        "**Feed do grupo**: minimizado em grupo / raide, as 3 últimas mensagens do chat do grupo aparecem sob as pílulas.",
+        "A barra de digitação só aparece dentro de um chat; a linha Chats + pílulas fica quando aberto pelo mouse.",
+        "Correção: a caixa de digitação do jogo não aparece mais sobre o phone minimizado após o login.",
+        "**Aviso de fair play** nas Opções e no Sobre.",
+      } },
     { v = "0.6.1",
       en = {
         "**Loot chat for your addons:** Milkshakson-Ninjas now posts your good loot (BoE, upgrades, rarity) in the Loot rolls chat.",
