@@ -16,6 +16,7 @@
 ## Always in view
 - **Your gold** in the title bar with the coin icons, like the bags.
 - **Professions** with their level and colors (maxed, learn the next rank, too low) and the trainers you visited; click opens the profession.
+- Starts **minimized**; the typing bar only shows inside a chat. In a party / raid the minimized phone keeps the group chat's last messages on screen, in and out of combat.
 - Unread pills when minimized, pin, mute, archive; **Alliance / Horde** themes; **What's new** after each update.
 
 ## Commands
@@ -52,6 +53,7 @@ CurseForge app, or download the zip from [Releases](../../releases) and extract 
 ### Sempre à vista
 - **Seu ouro** na barra de título com os ícones de moedas, como na bolsa.
 - **Profissões** com nível e cores (no máximo, aprender o próximo nível, muito baixo) e os treinadores visitados; clique abre a profissão.
+- Começa **minimizado**; a barra de digitação só aparece dentro de uma conversa. Em grupo / raide o celular minimizado mantém as últimas mensagens do grupo na tela, dentro e fora de combate.
 - Contadores de não lidas minimizado, fixar, silenciar, arquivar; temas **Aliança / Horda**; **Novidades** a cada atualização.
 
 **Comandos:** `/ph` (`/mph`, `/phone`) minimizar / restaurar · `/ph config` opções · `/ph chat on|off` substituir o chat do jogo · `/ph help` todos os comandos

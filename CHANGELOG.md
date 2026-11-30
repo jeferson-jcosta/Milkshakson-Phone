@@ -1,5 +1,11 @@
 # Changelog - Milkshakson - Phone
 
+## Unreleased
+- **Starts minimized** on login and `/reload`; the first restore opens your last chat (it is not marked read while minimized).
+- The **typing bar only shows inside a chat**: the chats list (no chat open) and the Combat chat give its room to the panes. Enter still opens the game's typing box there.
+- **Group feed**: minimized and in a party / raid, the group chat's last 3 messages show under the pills, **in and out of combat**; a click opens the chat. It goes away when you leave the group or the group chat is cleared. Option "Minimized, in a party / raid: show the group chat's last messages" (on).
+- "Minimize when combat starts" no longer minimizes while your party / raid chat is open.
+
 ## 0.6.1
 - **About** button in Options: what the addon does and its commands, in your language (same text as the GitHub and CurseForge pages). MilkshaksonUI v11.
 - Public `MilkshaksonPhone_LootMessage(addon, text)`: other addons (Milkshakson-Ninjas: good loot, roll helper) add lines to the Loot rolls chat.

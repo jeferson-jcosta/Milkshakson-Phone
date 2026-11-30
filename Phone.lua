@@ -14,6 +14,9 @@ local SEARCH_H = 30 -- row under the top bar: drawer arrow + search box (hidden 
 local MINI_ROW = 30 -- minimized: second row under the top bar: "Chats (n)" + the unread pills
 local TOP_H = 34  -- top bar: professions (icon + level, click opens it), options, -/+; minimized: title + pills
 local PAGE = 50 -- messages drawn at first; more when scrolling to the top
+-- (fields, not locals: the main chunk is at Lua's 200 locals limit)
+ns.FEED_LINE, ns.FEED_MAX = 16, 3 -- minimized, in a group: the group chat's last lines
+ns.NO_BAR_BOTTOM = 12 -- panes' bottom margin with no input bar (room for the resize grip)
 
 -- Dark messenger palette.
 local COL = {
@@ -316,7 +319,7 @@ end
 -- driver hides them in combat.
 -- Minimized height: status + top bar (professions + buttons) + the "Chats" / pills row.
 local function MiniH()
-    return STATUS_H + TOP_H + MINI_ROW
+    return STATUS_H + TOP_H + MINI_ROW + (ns.feedH or 0)
 end
 ns.MiniH = MiniH
 
@@ -747,6 +750,13 @@ function ns:Compose()
     if open then pcall(open, "", ChatFrame1) end
 end
 
+-- The input bar only exists in a conversation: open phone, a chat open (not the
+-- Combat chat, which has nothing to send). List / search / options: no bar.
+function ns.ChatBarShown(min)
+    if min == nil then min = settings.min and not ns.peek end
+    return not min and openKey ~= nil and openKey ~= "combat"
+end
+
 -- Where the docked typing box sits: on the input bar, or (minimized) below the
 -- phone, outside its clipped area, so it covers neither the pills nor the + button.
 function ns:PlaceEditBox(min)
@@ -766,7 +776,8 @@ function ns:PlaceEditBox(min)
 end
 
 -- Typing box for the current state: on the bar (open), over the header (minimized
--- and typing), or out of the way (minimized, not typing).
+-- and typing), or out of the way (minimized, not typing). Open with no chat (no
+-- bar): invisible until Enter, then where the bar would be.
 function ns:SyncEditBox(min)
     local e = ns.docked and EditBox()
     if not e then return end
@@ -779,7 +790,7 @@ function ns:SyncEditBox(min)
     else
         ns:PlaceEditBox(true)
     end
-    local hide = min and not typing
+    local hide = not ns.ChatBarShown(min) and not typing
     e:SetAlpha(hide and 0 or 1)
     if e.EnableMouse then e:EnableMouse(not hide) end
 end
@@ -1825,6 +1836,8 @@ function ns:Layout()
     ns:SyncEditBox(min)
     -- Two panes, like a desktop messenger: chats on the left, the open chat on the right.
     local function Panes(m)
+        local bar = ns.ChatBarShown(m)
+        local bottom = bar and INPUT_H + 10 or ns.NO_BAR_BOTTOM -- no bar: the panes take its room
         listView:ClearAllPoints()
         listView:SetPoint("TOPLEFT", phone, "TOPLEFT", 0, -STATUS_H - TOP_H - (m and 0 or SEARCH_H))
         ns:PlaceProfBar(m)
@@ -1832,8 +1845,11 @@ function ns:Layout()
         if m then
             listView:SetPoint("BOTTOMRIGHT", phone, "BOTTOMRIGHT")
         else
-            listView:SetPoint("BOTTOMLEFT", phone, "BOTTOMLEFT", 0, INPUT_H + 10)
+            listView:SetPoint("BOTTOMLEFT", phone, "BOTTOMLEFT", 0, bottom)
             if not ns.listAnimating then listView:SetWidth(ListW()) end
+            chatView:SetPoint("BOTTOMRIGHT", phone, "BOTTOMRIGHT", 0, bottom)
+            if ns.Combat.view then ns.Combat.view:SetPoint("BOTTOMRIGHT", phone, "BOTTOMRIGHT", 0, bottom) end
+            if ns.feed then ns.feed:Hide() end
         end
         listView:Show()
         listScroll:SetShown(not m)
@@ -1849,11 +1865,12 @@ function ns:Layout()
         end
         chatView:SetShown(not m and openKey ~= "combat")
         if not m and openKey == "combat" then ns.Combat:Show() else ns.Combat:Hide() end
-        inputBar:SetShown(not m)
+        inputBar:SetShown(bar)
         grip:SetShown(not m and not settings.locked)
         for _, z in ipairs(ns.sizers or {}) do z:SetShown(not m and not settings.locked) end
     end
     if min then
+        ns:UpdateFeed(true) -- (its height is part of the minimized height; the animation goes there)
         -- minimizing: the content fades out while the height goes down, then it is hidden
         ns:AnimateHeight(MiniH(), "out", function() Panes(true) end)
     else
@@ -1986,9 +2003,75 @@ local function UpdatePills()
         ns.pillCount = #list
         FitMini()
     end
+    ns:UpdateFeed()
     return #list
 end
 ns.UpdatePills = UpdatePills
+
+---------------------------------------------------------------------------
+-- Group feed: in a party / raid, the minimized phone shows the group chat's
+-- last lines, in and out of combat (combat never hides them). Plain frames,
+-- nothing protected: showing / resizing them is allowed in combat.
+---------------------------------------------------------------------------
+function ns.IsGroupKey(k) return k == "party" or k == "raid" or k == "instance" end
+
+-- The group chat of the group I am in that has messages (newest), or nil.
+function ns:GroupChatKey()
+    local inRaid = IsInRaid and IsInRaid() and true or false
+    if not (inRaid or (IsInGroup and IsInGroup())) then return end
+    local best, bestT
+    for _, k in ipairs({ "party", "raid", "instance" }) do
+        local c = Store:Get(k)
+        local fits = k == "instance" or (k == "raid") == inRaid
+        if fits and c and not c.muted and #c.msgs > 0 and (not bestT or (c.last or 0) > bestT) then
+            best, bestT = k, c.last or 0
+        end
+    end
+    return best
+end
+
+function ns.FeedText(m)
+    local who = type(m.from) == "string" and m.from ~= "" and (m.from .. ": ") or ""
+    return who .. (m.text or "")
+end
+
+function ns:UpdateFeed(noFit)
+    local feed = ns.feed
+    if not (feed and settings) then return end
+    local min = settings.min and not ns.peek
+    local key = min and settings.groupFeed and ns:GroupChatKey() or nil
+    local c = key and Store:Get(key)
+    local n = 0
+    if c then
+        local msgs = c.msgs
+        n = math.min(ns.FEED_MAX, #msgs)
+        for i = 1, n do
+            local m = msgs[#msgs - n + i]
+            local fs = feed.lines[i]
+            if not fs then
+                fs = Font(feed, "GameFontHighlightSmall", COL.text)
+                fs:SetPoint("TOPLEFT", feed, "TOPLEFT", 12, -4 - (i - 1) * ns.FEED_LINE)
+                fs:SetPoint("RIGHT", feed, "RIGHT", -10, 0)
+                fs:SetHeight(ns.FEED_LINE)
+                fs:SetWordWrap(false)
+                feed.lines[i] = fs
+            end
+            local col = GameColor(m.ev or "PARTY")
+            fs:SetTextColor(col[1], col[2], col[3])
+            fs:SetText(ns.FeedText(m))
+            fs:Show()
+        end
+    end
+    for i = n + 1, #feed.lines do feed.lines[i]:Hide() end
+    feed.key = key
+    feed:SetShown(n > 0)
+    local h = n > 0 and (n * ns.FEED_LINE + 8) or 0
+    feed:SetHeight(math.max(h, 1))
+    if ns.feedH ~= h then
+        ns.feedH = h
+        if not noFit then FitMini() end
+    end
+end
 
 local function UpdateTitle()
     local n = Store:Unread({ npc = true, system = not settings.monitorSystem or nil })
@@ -2018,6 +2101,7 @@ end
 function ns:Peek(key)
     if not (settings.min and not ns.peek) then return end
     ns.peek = true
+    ns.pendingOpen = nil
     openKey = key
     Store:Read(key)
     local c = Store:Get(key)
@@ -2029,6 +2113,7 @@ function ns:Peek(key)
 end
 
 local function DoOpen(_, key)
+    ns.pendingOpen = nil
     openKey = key
     settings.lastOpen = key
     settings.min = false
@@ -2192,6 +2277,12 @@ function ns:Minimize(v)
     end
     if v == nil then v = not settings.min end
     if InCombatLockdown and InCombatLockdown() and ns.combatMin and not v then ns.combatMin = nil end -- restored by hand in combat
+    -- first restore after login: the last chat comes back (not opened while minimized: it stays unread)
+    if not v and ns.pendingOpen then
+        local k = ns.pendingOpen
+        ns.pendingOpen = nil
+        if Store:Get(k) then return ns:Open(k) end
+    end
     settings.min = v and true or false
     if v then ns.holdPeek = true end -- minimized by hand: no hover-open until the mouse leaves
     ns:Layout()
@@ -2370,6 +2461,7 @@ local function Build()
     inputText:SetPoint("RIGHT", -8, 0)
     inputText:SetWordWrap(false)
     inputBar:SetScript("OnClick", function() ns:Compose() end)
+    ns.inputBar = inputBar
 
     -- List
     listView = CreateFrame("Frame", nil, phone)
@@ -2403,6 +2495,19 @@ local function Build()
     Drag(miniRow, Restore)
     miniRow:Hide()
     ns.miniRow = miniRow
+    -- minimized, in a group: the group chat's last lines under the pills (a click opens it)
+    local feed = CreateFrame("Button", nil, phone)
+    feed:SetPoint("TOPLEFT", miniRow, "BOTTOMLEFT")
+    feed:SetPoint("TOPRIGHT", miniRow, "BOTTOMRIGHT")
+    feed:SetHeight(1)
+    Tex(feed, "BACKGROUND", COL.head, 0.6):SetAllPoints()
+    local fhl = feed:CreateTexture(nil, "HIGHLIGHT")
+    fhl:SetAllPoints()
+    fhl:SetColorTexture(1, 1, 1, 0.05)
+    feed.lines = {}
+    feed:SetScript("OnClick", function(self) if self.key then ns:Open(self.key) end end)
+    feed:Hide()
+    ns.feed = feed
     listTitle = Font(lh, "GameFontNormalLarge", COL.text)
     listTitle:SetPoint("LEFT", lh, "BOTTOMLEFT", 12, -math.floor(MINI_ROW / 2))
     local minB = MinButton(lh)
@@ -2799,7 +2904,7 @@ local function OnEvent(self, event, ...)
         for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED", "ZONE_CHANGED_NEW_AREA",
             "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ENCOUNTER_END",
             "CHANNEL_UI_UPDATE", "CHAT_MSG_CHANNEL_NOTICE", "GROUP_ROSTER_UPDATE", "PLAYER_GUILD_UPDATE",
-            "PLAYER_REGEN_DISABLED", "GROUP_JOINED", "SKILL_LINES_CHANGED", "TRAINER_SHOW", "PLAYER_MONEY" }) do
+            "PLAYER_REGEN_DISABLED", "GROUP_JOINED", "GROUP_LEFT", "SKILL_LINES_CHANGED", "TRAINER_SHOW", "PLAYER_MONEY" }) do
             pcall(self.RegisterEvent, self, e)
         end
         if settings.combatLog then ns.Combat:Start() end
@@ -2807,11 +2912,13 @@ local function OnEvent(self, event, ...)
         if ns.Auction then ns.Auction:Start() end
         ns:BuildOptions(settings)
         if settings.replaceChat or settings.shown ~= false then phone:Show() else phone:Hide() end
+        -- Always starts minimized (login / reload); the last chat opens on the first restore.
+        settings.min = true
+        ns.peek = false
         local first = settings.lastOpen or "guild"
-        if Store:Get(first) or first == "guild" and IsInGuild and IsInGuild() then openKey = first end
+        if Store:Get(first) or first == "guild" and IsInGuild and IsInGuild() then ns.pendingOpen = first end
         ns:Layout()
         ns:Refresh()
-        if openKey then ns:Open(openKey) end
         UpdateStatus()
         if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(10, UpdateStatus) end
     elseif event == "PLAYER_ENTERING_WORLD" then
@@ -2856,13 +2963,16 @@ local function OnEvent(self, event, ...)
         end
         Later()
     elseif event == "PLAYER_REGEN_DISABLED" then
-        -- option: minimize when combat starts (and restore after, if combat did it)
-        if settings.combatMinimize and not settings.min then
+        -- option: minimize when combat starts (and restore after, if combat did it).
+        -- Never while the open chat is the group chat of my group: it stays on screen.
+        local groupOpen = ns.IsGroupKey(openKey) and ns:GroupChatKey() ~= nil
+        if settings.combatMinimize and not settings.min and not groupOpen then
             ns.combatMin = true
             ns.peek = false
             ns:Minimize(true)
             ns.holdPeek = nil
         end
+        ns:UpdateFeed() -- the group feed stays (or comes) on screen in combat
     elseif event == "PLAYER_REGEN_ENABLED" or event == "ENCOUNTER_END" or event == "ZONE_CHANGED_NEW_AREA" then
         -- the state driver shows the profession buttons after combat: hide the ones that should not be
         if event == "PLAYER_REGEN_ENABLED" and C_Timer and C_Timer.After then
@@ -2873,13 +2983,18 @@ local function OnEvent(self, event, ...)
             if settings.min and not ns.peek then ns:Minimize(false) end
         end
         ns:Unblock()
+        ns:UpdateFeed()
         if event == "PLAYER_REGEN_ENABLED" and ns.joinAfterCombat then ns:AutoJoin(); Later() end
         UpdateStatus()
         if event == "ZONE_CHANGED_NEW_AREA" then
             if C_Timer and C_Timer.After then C_Timer.After(3, function() ns:AutoJoin(); Later() end) else ns:AutoJoin() end
             Later()
         end
-    elseif event == "CHANNEL_UI_UPDATE" or event == "CHAT_MSG_CHANNEL_NOTICE" or event == "GROUP_ROSTER_UPDATE" or event == "PLAYER_GUILD_UPDATE" then
+    elseif event == "GROUP_ROSTER_UPDATE" or event == "GROUP_LEFT" then
+        -- joined / left a group: the feed comes or goes now (the minimized height with it)
+        ns:UpdateFeed()
+        Later()
+    elseif event == "CHANNEL_UI_UPDATE" or event == "CHAT_MSG_CHANNEL_NOTICE" or event == "PLAYER_GUILD_UPDATE" then
         Later()
     else
         UpdateStatus()
