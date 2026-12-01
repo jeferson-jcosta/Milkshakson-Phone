@@ -1,6 +1,7 @@
 # Changelog - Milkshakson - Phone
 
 ## Unreleased
+- **Theme switch in the chats header** (crest, left of the gear): click Alliance -> Horde -> Messenger, right click back to your faction.
 
 ## 0.7.0
 - **Open phone on top**: while open (also when opened by the mouse) it shows over the action bars, buffs and unit frames; minimized it goes back under them. Option "Open phone on top of the action bars and buffs" (on).

@@ -2241,6 +2241,7 @@ end
 function ns:ApplyTheme()
     local name = ThemeName()
     UseTheme(name)
+    if ns.themeButton then ns.themeButton:Update() end
     for _, p in ipairs(painted) do p[1]:SetColorTexture(p[2][1], p[2][2], p[2][3], p[3]) end
     for _, f in ipairs(fonts) do
         local c = rawget(f, "col")
@@ -2643,6 +2644,37 @@ local function Build()
     end)
     cfgL:SetScript("OnLeave", GameTooltip_Hide)
     cfgL:SetPoint("RIGHT", minB, "LEFT", -8, 0)
+    -- theme switch, left of the gear: the active theme's crest (messenger: a chat
+    -- bubble). Click = Alliance -> Horde -> Messenger, right click = my faction.
+    local themeB = CreateFrame("Button", "MilkshaksonPhoneTheme", lh)
+    themeB:SetSize(18, 18)
+    themeB.icon = themeB:CreateTexture(nil, "ARTWORK")
+    themeB.icon:SetAllPoints()
+    themeB:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+    themeB:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    function themeB:Update()
+        local name = ThemeName()
+        self.icon:SetTexture(CREST[name] or "Interface\\ChatFrame\\UI-ChatIcon-Chat-Up")
+    end
+    local NEXT = { alliance = "horde", horde = "messenger", messenger = "alliance" }
+    local function ThemeTip(self)
+        local t = settings.theme or "auto"
+        local names = { auto = L.THEME_AUTO, alliance = L.THEME_ALLIANCE, horde = L.THEME_HORDE, messenger = L.THEME_MESSENGER }
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(L.CFG_THEME .. " " .. (names[t] or t))
+        GameTooltip:AddLine(L.THEME_SWITCH_TIP, 1, 1, 1, true)
+        GameTooltip:Show()
+    end
+    themeB:SetScript("OnClick", function(self, button)
+        settings.theme = button == "RightButton" and "auto" or NEXT[ThemeName()]
+        ns:ApplyTheme()
+        ThemeTip(self)
+    end)
+    themeB:SetScript("OnEnter", ThemeTip)
+    themeB:SetScript("OnLeave", GameTooltip_Hide)
+    themeB:SetPoint("RIGHT", cfgL, "LEFT", -6, 0)
+    themeB:Update()
+    ns.themeButton = themeB
     -- drawer: collapse the chats list to its icons / expand it again
     -- second row: drawer arrow + search box
     searchRow = CreateFrame("Frame", nil, phone)
