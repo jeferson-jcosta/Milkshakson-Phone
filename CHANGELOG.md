@@ -1,6 +1,7 @@
 # Changelog - Milkshakson - Phone
 
 ## Unreleased
+- **Top bar fixed**: the theme switch, gear and -/+ moved up to the status line (clock / money / zone), so the professions get the whole top bar and no icon sits over a skill anymore.
 - **Theme switch in the chats header** (crest, left of the gear): click Alliance -> Horde -> Messenger, right click back to your faction.
 
 ## 0.7.0

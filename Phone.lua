@@ -2011,7 +2011,7 @@ function ns:PlaceProfBar(m)
     profBar:ClearAllPoints()
     profBar:SetPoint("TOPLEFT", listHead, "TOPLEFT")
     profBar:SetPoint("BOTTOMLEFT", listHead, "BOTTOMLEFT")
-    if cfg then profBar:SetPoint("RIGHT", cfg, "LEFT", -6, 0) end
+    profBar:SetPoint("RIGHT", listHead, "RIGHT", -10, 0)   -- (the buttons live on the status line)
     profBar:Show()
     listTitle:ClearAllPoints()
     -- "Chats (n)" (and the pills after it) follow their row: under the top bar,
@@ -2628,12 +2628,15 @@ local function Build()
     ns.feed = feed
     listTitle = Font(lh, "GameFontNormalLarge", COL.text)
     listTitle:SetPoint("LEFT", lh, "BOTTOMLEFT", 12, -math.floor(MINI_ROW / 2))
-    local minB = MinButton(lh)
-    minB:SetPoint("RIGHT", -10, 0)
+    -- the buttons sit on the status line (clock / money / zone), so the
+    -- professions get the whole top bar: [zone] [theme] [gear] [-/+]
+    local minB = MinButton(status)
+    minB:SetSize(14, 14)
+    minB:SetPoint("RIGHT", -8, 0)
     -- options: always here (also minimized and with the Combat chat open)
     -- options: the gear, as in every Milkshakson window
-    local cfgL = CreateFrame("Button", nil, lh)
-    cfgL:SetSize(18, 18)
+    local cfgL = CreateFrame("Button", nil, status)
+    cfgL:SetSize(14, 14)
     cfgL:SetNormalTexture("Interface\\Buttons\\UI-OptionsButton")
     cfgL:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
     cfgL:SetScript("OnClick", function() ns:OpenOptions() end)
@@ -2643,11 +2646,11 @@ local function Build()
         GameTooltip:Show()
     end)
     cfgL:SetScript("OnLeave", GameTooltip_Hide)
-    cfgL:SetPoint("RIGHT", minB, "LEFT", -8, 0)
+    cfgL:SetPoint("RIGHT", minB, "LEFT", -6, 0)
     -- theme switch, left of the gear: the active theme's crest (messenger: a chat
     -- bubble). Click = Alliance -> Horde -> Messenger, right click = my faction.
-    local themeB = CreateFrame("Button", "MilkshaksonPhoneTheme", lh)
-    themeB:SetSize(18, 18)
+    local themeB = CreateFrame("Button", "MilkshaksonPhoneTheme", status)
+    themeB:SetSize(14, 14)
     themeB.icon = themeB:CreateTexture(nil, "ARTWORK")
     themeB.icon:SetAllPoints()
     themeB:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
@@ -2675,6 +2678,10 @@ local function Build()
     themeB:SetPoint("RIGHT", cfgL, "LEFT", -6, 0)
     themeB:Update()
     ns.themeButton = themeB
+    -- the zone name ends before the buttons
+    zoneText:ClearAllPoints()
+    zoneText:SetPoint("RIGHT", themeB, "LEFT", -10, 0)
+    zoneText:SetPoint("LEFT", moneyText, "RIGHT", 10, 0)
     -- drawer: collapse the chats list to its icons / expand it again
     -- second row: drawer arrow + search box
     searchRow = CreateFrame("Frame", nil, phone)
@@ -2752,7 +2759,7 @@ local function Build()
     profBar = CreateFrame("Frame", nil, lh)
     profBar:SetPoint("TOPLEFT", lh, "TOPLEFT")
     profBar:SetPoint("BOTTOMLEFT", lh, "BOTTOMLEFT")
-    profBar:SetPoint("RIGHT", cfgL, "LEFT", -6, 0)
+    profBar:SetPoint("RIGHT", lh, "RIGHT", -10, 0)
     ns.profWidth = 0
     if profBar.SetClipsChildren then profBar:SetClipsChildren(true) end
     profBar:SetScript("OnShow", function() ns:SyncProfButtons() end)
