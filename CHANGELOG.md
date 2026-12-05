@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Professions bar responsive**: on a narrower phone (or with the action bar's lion / gryphon frame over the minimized phone) the levels move under the icons; still too narrow, the icons spread evenly over the room there is. The professions always show, never covered by the action bar art.
+
 - **Rolls in the group chat too**: in a party or raid each item rolled on is also one line in the group's chat (and in the group lines under the minimized phone): who chose Need / Greed / Pass with the rolls and who won, updated as the choices come in. Only on your screen, nothing is sent. Option "Rolls in the group chat too" (on).
 
 - **What's new window redesigned:** header in the addon's theme color with its icon, a card per version, headings, quotes and bullets (shared MilkshaksonUI v13). README with emoji headings.

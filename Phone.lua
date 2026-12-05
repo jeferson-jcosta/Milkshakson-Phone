@@ -473,7 +473,7 @@ function ns:UpdateProfessions()
     local on = not (settings and settings.showProfLevels == false)
     local list = on and ProfList() or {}
     profBar.items = rawget(profBar, "items") or {}
-    local x = 12
+    local count = 0
     for i, p in ipairs(list) do
         local it = profBar.items[i]
         if not it then
@@ -491,16 +491,92 @@ function ns:UpdateProfessions()
         if it.state == "train" then it.level = it.level .. "+"; it.text:SetText(it.level) end
         local c = PROF_COL[it.state] or COL.text
         it.text:SetTextColor(c[1], c[2], c[3])
-        local w = 27 + math.max(30, tonumber(it.text:GetStringWidth()) or 40)
+        it:Show()
+        count = i
+    end
+    for i = #list + 1, #profBar.items do profBar.items[i]:Hide() end
+    profBar.n = count
+    ns:FitProfessions()
+    ns:SyncProfButtons()
+end
+
+-- A region's box in UIParent units (nil when hidden / not placed).
+function ns.Box(r)
+    if not (r and r.IsVisible and r:IsVisible() and r.GetLeft) then return nil end
+    local l, rt, t, b = r:GetLeft(), r:GetRight(), r:GetTop(), r:GetBottom()
+    if not (l and rt and t and b) then return nil end
+    local k = (r:GetEffectiveScale() or 1) / ((UIParent and UIParent:GetEffectiveScale()) or 1)
+    return l * k, rt * k, t * k, b * k
+end
+
+-- The game's action bar art (lion / gryphon end caps, the bar) drawn over the
+-- professions: the part of the bar they may use (left, right in its own units).
+function ns:ProfRoom()
+    local w = Num(profBar:GetWidth(), 0)
+    local left, right = 12, w - 4
+    local strata = phone and phone:GetFrameStrata()
+    if strata ~= "LOW" and strata ~= "BACKGROUND" then return left, right end
+    local pl, pr, pt, pb = ns.Box(profBar)
+    if not pl then return left, right end
+    local k = ((UIParent and UIParent:GetEffectiveScale()) or 1) / (profBar:GetEffectiveScale() or 1)
+    for _, bar in ipairs({ _G.MainActionBar, _G.MainMenuBar }) do
+        local caps = bar and rawget(bar, "EndCaps")
+        for _, r in ipairs({ bar, caps and rawget(caps, "LeftEndCap"), caps and rawget(caps, "RightEndCap") }) do
+            local l, rt, t, b = ns.Box(r)
+            if l and l < pr and rt > pl and b < pt and t > pb then
+                if (l + rt) / 2 > (pl + pr) / 2 then right = math.min(right, (l - pl) * k - 4)
+                else left = math.max(left, (rt - pl) * k + 4) end
+            end
+        end
+    end
+    return left, right
+end
+
+-- Professions in the room there is: icon + level side by side; when that does
+-- not fit, the level under the icon; still too narrow, spread evenly (levels
+-- clipped). The icons always show.
+function ns:FitProfessions()
+    if not profBar then return end
+    local items, n = rawget(profBar, "items") or {}, profBar.n or 0
+    if n == 0 then ns.profWidth = 0; return end
+    local left, right = ns:ProfRoom()
+    local room = math.max(0, right - left)
+    local rowW, colW, tw = 0, 0, {}
+    for i = 1, n do
+        tw[i] = tonumber(items[i].text:GetStringWidth()) or 40
+        rowW = rowW + 27 + math.max(30, tw[i]) + (i > 1 and 16 or 0)
+        colW = colW + math.max(22, tw[i]) + (i > 1 and 8 or 0)
+    end
+    local mode = rowW <= room and "row" or "col"
+    local x, step = left, nil
+    if mode == "col" and colW > room then step = room / n end
+    for i = 1, n do
+        local it = items[i]
+        it.ring:ClearAllPoints(); it.text:ClearAllPoints()
+        it.text:SetWidth(0)
+        local w
+        if mode == "row" then
+            it:SetHeight(TOP_H - 8)
+            it.ring:SetSize(22, 22); it.icon:SetSize(20, 20)
+            it.ring:SetPoint("LEFT", 0, 0)
+            it.text:SetPoint("LEFT", it.ring, "RIGHT", 5, 0)
+            w = 27 + math.max(30, tw[i])
+        else
+            it:SetHeight(TOP_H - 2)
+            it.ring:SetSize(18, 18); it.icon:SetSize(16, 16)
+            it.ring:SetPoint("TOP", 0, 0)
+            it.text:SetPoint("TOP", it.ring, "BOTTOM", 0, -1)
+            w = step or math.max(22, tw[i])
+            if step and tw[i] > step then it.text:SetWidth(step) end
+        end
         it:SetWidth(w)
         it:ClearAllPoints()
         it:SetPoint("LEFT", profBar, "LEFT", x, 0)
-        x = x + w + 16
+        x = x + w + (step and 0 or (mode == "row" and 16 or 8))
         it:Show()
     end
-    for i = #list + 1, #profBar.items do profBar.items[i]:Hide() end
-    ns.profWidth = (#list > 0) and (x - 16 + 12) or 0
-    ns:SyncProfButtons()
+    profBar.mode = step and "spread" or mode
+    ns.profWidth = x + 12
 end
 
 local function Sub(c)
@@ -2373,6 +2449,7 @@ function ns:SyncStrata(min)
     local want = (settings.onTop and not min) and "HIGH" or "LOW"
     if phone:GetFrameStrata() ~= want then
         phone:SetFrameStrata(want)
+        ns:FitProfessions()
         ns:SyncProfButtons()
     end
 end
@@ -2521,7 +2598,7 @@ local function Drag(f, onClick)
         self.dragged = true
         if not settings.locked then phone:StartMoving() end
     end)
-    f:SetScript("OnDragStop", function() phone:StopMovingOrSizing(); SavePoint() end)
+    f:SetScript("OnDragStop", function() phone:StopMovingOrSizing(); SavePoint(); ns:FitProfessions() end)
     if onClick then
         f:SetScript("OnMouseDown", function(self) self.dragged = false end)
         f:SetScript("OnMouseUp", function(self, button)
@@ -2762,7 +2839,8 @@ local function Build()
     profBar:SetPoint("RIGHT", lh, "RIGHT", -10, 0)
     ns.profWidth = 0
     if profBar.SetClipsChildren then profBar:SetClipsChildren(true) end
-    profBar:SetScript("OnShow", function() ns:SyncProfButtons() end)
+    profBar:SetScript("OnShow", function() ns:FitProfessions(); ns:SyncProfButtons() end)
+    profBar:SetScript("OnSizeChanged", function() ns:FitProfessions() end)
     profBar:SetScript("OnHide", function() ns:SyncProfButtons() end)
     ns.profBar = profBar
     ns.searchRow = searchRow
@@ -3095,7 +3173,7 @@ local function OnEvent(self, event, ...)
         Later()
         -- the game joins its own channels a moment after loading: join what is missing after that
         if C_Timer and C_Timer.After then
-            C_Timer.After(4, function() ns:AutoJoin(); Later() end)
+            C_Timer.After(4, function() ns:AutoJoin(); ns:FitProfessions(); Later() end)
         else
             ns:AutoJoin()
         end
