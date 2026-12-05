@@ -4,6 +4,23 @@
 local ADDON, ns = ...
 
 ns.NOTES = {
+    { v = "0.8.0",
+      en = {
+        "**Rolls in the group chat:** in a party or raid each item rolled on is also one line in the group chat (and under the minimized phone): who chose Need / Greed / Pass, the rolls and the winner, live. Only on your screen, nothing is sent.",
+        "**Professions bar fits any width:** on a narrow phone the levels go under the icons, and the action bar's lion frame no longer covers them.",
+        "**Theme switch** in the header: Alliance, Horde, Messenger (right click: back to your faction).",
+        "**Windows fit your monitor** on smaller screens.",
+        "**What's new** window redesigned.",
+        "The theme switch, gear and -/+ moved to the status line: no icon over a profession anymore.",
+      },
+      pt = {
+        "**Rolls no chat do grupo:** em grupo ou raide cada item rolado vira também uma linha no chat do grupo (e sob o celular minimizado): quem escolheu Need / Greed / Pass, os números e quem ganhou, ao vivo. Só na sua tela, nada é enviado.",
+        "**Barra de profissões em qualquer largura:** num celular estreito o nível vai para baixo do ícone, e a moldura do leão da barra de ações não cobre mais.",
+        "**Troca de tema** no cabeçalho: Aliança, Horda, Mensageiro (botão direito: volta à sua facção).",
+        "**Janelas cabem no monitor** em telas menores.",
+        "Janela de **novidades** redesenhada.",
+        "Correção: troca de tema, engrenagem e -/+ foram para a linha de status: nenhum ícone em cima de profissão.",
+      } },
     { v = "0.7.0",
       en = {
         "**Starts minimized**; the first restore opens your last chat.",
