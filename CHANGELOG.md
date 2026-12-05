@@ -1,5 +1,8 @@
 # Changelog - Milkshakson - Phone
 
+## 0.8.2
+- The "messages hidden in combat" banner now says it right: in combat inside an instance the game hides chat messages from addons (a game rule); the ones sent meanwhile can't be shown, new ones show up again after combat.
+
 ## 0.8.1
 - **Fix: "AddOn tried to call the protected function Frame:Show()" in combat** (e.g. a weapon skill up while fighting). The professions' click areas no longer lock the professions bar in combat.
 

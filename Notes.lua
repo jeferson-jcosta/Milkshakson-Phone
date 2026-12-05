@@ -4,6 +4,13 @@
 local ADDON, ns = ...
 
 ns.NOTES = {
+    { v = "0.8.2",
+      en = {
+        "The banner in combat inside an instance now says it right: the game hides chat messages from addons there (a game rule); the ones sent meanwhile can't be shown, new ones show up again after combat.",
+      },
+      pt = {
+        "Correção: o aviso em combate dentro de instância agora explica certo: o jogo esconde as mensagens do chat dos addons ali (regra do jogo); as enviadas nesse meio tempo não aparecem, as novas voltam depois do combate.",
+      } },
     { v = "0.8.1",
       en = {
         "**\"AddOn tried to call the protected function\" in combat** (for example on a weapon skill up while fighting): the professions bar no longer gets locked by the game in combat.",
