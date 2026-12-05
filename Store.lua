@@ -15,6 +15,7 @@ S.DEFAULTS = {
     monitorSystem = false,
     combatLog = true,
     showRolls = true,     -- Rolls chat: Need / Greed / Pass per item and the winner
+    rollsInGroup = true,  -- the same, one line per item, in the party / raid chat
     showSkills = true,    -- Professions chat: skill ups (else they go to System)
     showAuction = true,
     showMoney = true,     -- top bar: my money, before the professions

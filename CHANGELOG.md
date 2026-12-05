@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Rolls in the group chat too**: in a party or raid each item rolled on is also one line in the group's chat (and in the group lines under the minimized phone): who chose Need / Greed / Pass with the rolls and who won, updated as the choices come in. Only on your screen, nothing is sent. Option "Rolls in the group chat too" (on).
+
 - **What's new window redesigned:** header in the addon's theme color with its icon, a card per version, headings, quotes and bullets (shared MilkshaksonUI v13). README with emoji headings.
 - **Top bar fixed**: the theme switch, gear and -/+ moved up to the status line (clock / money / zone), so the professions get the whole top bar and no icon sits over a skill anymore.
 - **Theme switch in the chats header** (crest, left of the gear): click Alliance -> Horde -> Messenger, right click back to your faction.

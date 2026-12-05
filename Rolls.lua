@@ -119,6 +119,53 @@ function R:Text(e)
     return table.concat(lines, "\n")
 end
 
+-- One line of the same: "[item] Need: A (43) · Greed: B, C · Won by A"
+function R:Line(e)
+    local parts = { e.item }
+    for _, k in ipairs(ORDER) do
+        local who = {}
+        for name, r in pairs(e.rolls) do
+            if r.kind == k then who[#who + 1] = { name = name, roll = r.roll } end
+        end
+        if #who > 0 then
+            table.sort(who, function(a, b) return (a.roll or -1) > (b.roll or -1) end)
+            local names = {}
+            for _, w in ipairs(who) do names[#names + 1] = w.name .. (w.roll and (" (" .. w.roll .. ")") or "") end
+            parts[#parts + 1] = "|cff" .. KIND_COL[k] .. L["ROLL_" .. k] .. ":|r " .. table.concat(names, ", ")
+        end
+    end
+    if e.winner then parts[#parts + 1] = "|cff40ff40" .. L.ROLL_WON:format(e.winner) .. "|r"
+    elseif e.allpass then parts[#parts + 1] = "|cff909090" .. L.ROLL_ALLPASS .. "|r" end
+    return table.concat(parts, " · ")
+end
+
+-- In a group the roll is also one line in the group's chat, updated in place.
+local mirrors = setmetatable({}, { __mode = "k" })     -- roll entry -> { msg, key }
+local function GroupKey()
+    local k = ns.GroupChatKey and ns:GroupChatKey()
+    if k then return k end
+    if IsInRaid and IsInRaid() then return "raid" end
+    if IsInGroup and IsInGroup() then return "party" end
+end
+function R:Mirror(e)
+    local s = ns.settings
+    if not (s and s.rollsInGroup) then return end
+    local g = mirrors[e]
+    if g then
+        g.msg.text = R:Line(e)
+        if ns.RedrawKey then ns:RedrawKey(g.key) end
+        ns.Store:Changed(g.key)
+    else
+        local key = GroupKey()
+        if not key then return end
+        g = { key = key, msg = { t = time(), text = R:Line(e), info = true, ev = "LOOT" } }
+        mirrors[e] = g
+        ns.Store:Ensure(key, key)
+        ns.Store:Add({ key = key, kind = key, msg = g.msg }, ns.IsOpen and ns:IsOpen(key))
+    end
+    if ns.UpdateFeed then ns:UpdateFeed() end
+end
+
 -- The open message of this item; a loot-history drop (id) also finds its own
 -- message after it was won, so later updates of that drop don't repeat it.
 local function Find(item, id)
@@ -157,6 +204,7 @@ function R:OnLoot(text)
         e.allpass, e.done = true, true
     end
     m.text = R:Text(e)
+    R:Mirror(e)
     if new then
         ns.Store:Ensure(KEY, "rolls")
         ns.Store:Add({ key = KEY, kind = "rolls", msg = m }, ns.IsOpen and ns:IsOpen(KEY))
@@ -202,6 +250,7 @@ function R:FromDrop(info, id)
         e.allpass, e.done = true, true
     end
     m.text = R:Text(e)
+    R:Mirror(e)
     if new then
         ns.Store:Ensure(KEY, "rolls")
         ns.Store:Add({ key = KEY, kind = "rolls", msg = m }, ns.IsOpen and ns:IsOpen(KEY))
