@@ -2623,6 +2623,7 @@ local function Build()
     phone:SetFrameStrata("LOW")
     phone:SetClampedToScreen(true)
     phone:SetMovable(true)
+    if MilkshaksonUI and MilkshaksonUI.Fit then MilkshaksonUI:Fit(phone) end
     phone:SetResizable(true)
     if phone.SetClipsChildren then phone:SetClipsChildren(true) end -- content stays inside while the height moves
     phone:EnableMouse(true)
