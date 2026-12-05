@@ -1,6 +1,6 @@
 # Changelog - Milkshakson - Phone
 
-## Unreleased
+## 0.8.1
 - **Fix: "AddOn tried to call the protected function Frame:Show()" in combat** (e.g. a weapon skill up while fighting). The professions' click areas no longer lock the professions bar in combat.
 
 ## 0.8.0

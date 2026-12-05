@@ -4,6 +4,13 @@
 local ADDON, ns = ...
 
 ns.NOTES = {
+    { v = "0.8.1",
+      en = {
+        "**\"AddOn tried to call the protected function\" in combat** (for example on a weapon skill up while fighting): the professions bar no longer gets locked by the game in combat.",
+      },
+      pt = {
+        "Correção: **\"AddOn tentou chamar a função protegida\" em combate** (por exemplo ao subir skill de arma lutando): a barra de profissões não é mais travada pelo jogo em combate.",
+      } },
     { v = "0.8.0",
       en = {
         "**Rolls in the group chat:** in a party or raid each item rolled on is also one line in the group chat (and under the minimized phone): who chose Need / Greed / Pass, the rolls and the winner, live. Only on your screen, nothing is sent.",
