@@ -1,5 +1,8 @@
 # Changelog - Milkshakson - Phone
 
+## Unreleased
+- **Fix: "AddOn tried to call the protected function Frame:Show()" in combat** (e.g. a weapon skill up while fighting). The professions' click areas no longer lock the professions bar in combat.
+
 ## 0.8.0
 
 - **Windows fit your monitor:** on a smaller screen (or a bigger UI scale) a window bigger than the screen gets smaller / scaled down to fit and stays inside the screen; again when the resolution or UI scale changes (shared MilkshaksonUI v14).

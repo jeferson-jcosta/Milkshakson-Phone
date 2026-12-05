@@ -337,9 +337,16 @@ function ns:SyncProfButtons()
                 b:SetFrameStrata(strata)
                 b:SetFrameLevel((profBar:GetFrameLevel() or 1) + 20)
             end
-            local show = it:IsShown() and profBar:IsVisible() and it.spell ~= nil
+            -- Placed by coordinates on UIParent, never anchored to the item: a frame a
+            -- secure button is anchored to becomes protected in combat, and then the
+            -- item's own Show / SetPoint (skill up in combat) were blocked.
+            local l, r, t, bt = ns.Box(it)
+            local show = l and it:IsShown() and profBar:IsVisible() and it.spell ~= nil
             b:ClearAllPoints()
-            b:SetAllPoints(it)
+            if l then
+                b:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", l, t)
+                b:SetSize(math.max(1, r - l), math.max(1, t - bt))
+            end
             b:SetAttribute("type", "spell")
             b:SetAttribute("spell", it.spell)
             b:SetShown(show and true or false)
@@ -577,6 +584,7 @@ function ns:FitProfessions()
     end
     profBar.mode = step and "spread" or mode
     ns.profWidth = x + 12
+    ns:SyncProfButtons() -- the click areas follow (out of combat; hidden in combat)
 end
 
 local function Sub(c)
