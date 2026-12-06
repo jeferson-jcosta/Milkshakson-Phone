@@ -1907,14 +1907,15 @@ local function Finish(self)
     Fade(1)
     if done then done() end
 end
-anim:SetScript("OnUpdate", function(self, elapsed)
+anim:SetScript("OnUpdate", function(self, elapsed) ns.Timed("animation", ns.AnimStep, self, elapsed) end)
+function ns.AnimStep(self, elapsed)
     self.t = self.t + elapsed
     local p = math.min(1, self.t / self.dur)
     local e = p * p * (3 - 2 * p) -- smoothstep
     phone:SetHeight(self.from + (self.to - self.from) * e)
     if self.mode == "in" then Fade(e) elseif self.mode == "out" then Fade(1 - e) end
     if p >= 1 then Safe(Finish, self) end
-end)
+end
 
 -- mode "in": content fades in; "out": fades out, then done() hides it.
 function ns:AnimateHeight(target, mode, done)
@@ -2285,9 +2286,9 @@ local function DoOpen(_, key)
     RenderList()
 end
 
-function ns:Refresh(key) return Safe(DoRefresh, ns, key) end
+function ns:Refresh(key) return ns.Timed("redraw", Safe, DoRefresh, ns, key) end
 ns.Later = Later
-function ns:Open(key) return Safe(DoOpen, ns, key) end
+function ns:Open(key) return ns.Timed("open chat", Safe, DoOpen, ns, key) end
 
 -- Close the open chat (right pane back to "pick a chat").
 function ns:CloseChat()
@@ -2552,7 +2553,7 @@ hover:SetScript("OnUpdate", function(_, elapsed)
     if acc < 0.1 then return end
     local dt = acc
     acc = 0
-    Safe(ns.HoverTick, ns, dt)
+    ns.Timed("hover check", Safe, ns.HoverTick, ns, dt)
 end)
 
 function ns:Toggle()
@@ -3101,7 +3102,7 @@ function ns:TestWhisper()
 end
 
 local chat = CreateFrame("Frame")
-chat:SetScript("OnEvent", function(_, event, ...)
+function ns.OnChat(_, event, ...)
     if event == "WHO_LIST_UPDATE" then Safe(ns.WhoResult, ns) return end
     if event == "CHAT_MSG_SYSTEM" then Safe(ns.WhoSystem, ns, (...)) end
     local r, why = Route:Classify(event, ...)
@@ -3114,7 +3115,9 @@ chat:SetScript("OnEvent", function(_, event, ...)
     local old = Store:Get(r.key)
     if old and old.archived ~= nil and not (r.msg and r.msg.out) then old.archived = nil end -- a new message brings it back
     Safe(Store.Add, Store, r, ns:IsOpen(r.key))
-end)
+end
+-- (timed per event: /ph perf)
+chat:SetScript("OnEvent", function(self, event, ...) return ns.Timed(event, ns.OnChat, self, event, ...) end)
 
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("ADDON_LOADED")
@@ -3163,7 +3166,7 @@ local function OnEvent(self, event, ...)
         ns:Layout()
         ns:Refresh()
         UpdateStatus()
-        if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(10, UpdateStatus) end
+        if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(10, function() ns.Timed("status bar", UpdateStatus) end) end
     elseif event == "PLAYER_ENTERING_WORLD" then
         ns:UpdateProfessions()
         if (settings.theme or "auto") == "auto" and ns.theme ~= ThemeName() then ns:ApplyTheme() end
@@ -3243,7 +3246,7 @@ local function OnEvent(self, event, ...)
         UpdateStatus()
     end
 end
-ev:SetScript("OnEvent", function(self, event, ...) Safe(OnEvent, self, event, ...) end)
+ev:SetScript("OnEvent", function(self, event, ...) ns.Timed(event, Safe, OnEvent, self, event, ...) end)
 
 -- Public: the Milkshakson addons put their messages in one "Milkshakson-Addons"
 -- conversation on the phone (the game's chat window is hidden while the phone
@@ -3302,6 +3305,11 @@ SlashCmdList.MILKSHAKSONPHONE = function(msg)
         if errorBox then errorBox.text:SetText(L.STATUS:format(convs, msgs, Store:Unread(), ns.replacing and L.ON or L.OFF) .. "\n" .. line .. "\n\n(click to close)"); errorBox:Show() end
     elseif msg == "drawer" or msg == "gaveta" then
         ns:SetCollapsed(not settings.listCollapsed)
+    elseif msg == "perf" then
+        -- time spent in the phone's own code this session (also kept in MilkshaksonPhoneDB.perf)
+        local lines = ns.perf and ns.perf:Report(15) or { "-" }
+        for _, line in ipairs(lines) do print(PREFIX .. line) end
+        Notice(L.PERF_TITLE, table.concat(lines, "\n") .. "\n\n" .. L.PERF_NOTE)
     elseif msg == "rolls" then
         -- loot rolls diagnostics, also into the Milkshakson-Addons conversation
         if ns.Rolls then

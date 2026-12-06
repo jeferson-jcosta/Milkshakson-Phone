@@ -56,6 +56,7 @@ function ns:BuildOptions(db)
     UI:Check(p, L.CFG_AUCTION, L.CFG_AUCTION_TIP, function() return db.showAuction end, function(v) db.showAuction = v; R() end)
     UI:Buttons(p, {
         { L.CFG_ROLLS_DIAG, function() SlashCmdList.MILKSHAKSONPHONE("rolls") end },
+        { L.CFG_PERF, function() SlashCmdList.MILKSHAKSONPHONE("perf") end, L.CFG_PERF_TIP },
     })
     UI:Check(p, L.CFG_MONITOR, L.CFG_MONITOR_TIP, function() return db.monitorSystem end, function(v) db.monitorSystem = v; R() end)
     UI:Check(p, L.CFG_COLORS, L.CFG_COLORS_TIP, function() return db.typeColors end, function(v) db.typeColors = v; if ns.Redraw then ns:Redraw() end end)

@@ -93,7 +93,7 @@ function A:Start()
     if frame or not CreateFrame then return end
     frame = CreateFrame("Frame")
     for _, e in ipairs(A.EVENTS) do pcall(frame.RegisterEvent, frame, e) end
-    frame:SetScript("OnEvent", function(_, event, ...) A:OnEvent(event, ...) end)
+    frame:SetScript("OnEvent", function(_, event, ...) ns.Timed("auction house", A.OnEvent, A, event, ...) end)
 end
 
 -- Public: lines from other addons (Trader: "Bought 20 Linen Cloth for 5s 20c").

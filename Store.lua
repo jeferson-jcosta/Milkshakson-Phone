@@ -5,6 +5,14 @@ local _, ns = ...
 local S = {}
 ns.Store = S
 
+-- Time spent in the phone's own handlers (/ph perf; MilkshaksonPhoneDB.perf).
+local UI = _G.MilkshaksonUI
+ns.perf = UI and UI.Perf and UI:Perf() or nil
+function ns.Timed(name, fn, ...)
+    if ns.perf then return ns.perf:Run(name, fn, ...) end
+    return fn(...)
+end
+
 S.DEFAULTS = {
     replaceChat = true,   -- the phone takes the place of the game's chat
     muteChannels = true,  -- new public channels (Trade, General...) start muted
@@ -58,6 +66,7 @@ function S:Init()
     c.convs = c.convs or {}
     c.dmg = nil -- (old combat summary: the combat log can't be read on Forever)
     db.clSamples, db.clMode = nil, nil
+    if ns.perf then ns.perf:Attach(db) end
 end
 
 function S:Settings() return MilkshaksonPhoneDB end

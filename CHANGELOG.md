@@ -1,5 +1,9 @@
 # Changelog - Milkshakson - Phone
 
+## Unreleased
+- **Translation packs:** a separate addon (for example "Milkshakson-Translations") can add a new language without changing this one; the language picker in the options lists it (shared MilkshaksonUI v15, see README).
+- **Performance meter:** Options > Performance (or `/ph perf`) shows how much time the phone's own code took this session, per event, redraw and mouse check: the worst call and how many took 16 ms or more (a dropped frame). Kept in the saved variables, to find any freeze. Load test: 2000 Trade messages with the chat open, no new frames, no slowdown as the history grows.
+
 ## 0.8.2
 - The "messages hidden in combat" banner now says it right: in combat inside an instance the game hides chat messages from addons (a game rule); the ones sent meanwhile can't be shown, new ones show up again after combat.
 

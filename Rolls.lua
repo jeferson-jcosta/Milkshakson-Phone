@@ -307,7 +307,7 @@ function R:Start()
         pcall(f.RegisterEvent, f, e)
     end
     f:SetScript("OnEvent", function(_, event, a, b)
-        local ok, err = pcall(function()
+        local ok, err = pcall(ns.Timed, "loot rolls", function()
             if event == "CHAT_MSG_LOOT" then
                 local secret = issecret(a)
                 local r = not secret and R:Parse(a) or nil
@@ -335,8 +335,7 @@ function R:Start()
                 Log({ ev = event, h = tostring(a) .. " " .. (Plain(link) and Esc(link) or "?") })
             end
         end)
-        if not ok then geterrorhandler()(err) end
-    end)
+        if not ok then geterrorhandler()(err) end    end)
 end
 
 -- Public: other addons (Milkshakson-Ninjas: good loot received, roll helper)

@@ -6,6 +6,7 @@
 ## Author: JJC
 ## Version: 0.8.2
 ## IconTexture: Interface\Icons\INV_Letter_15
+## OptionalDeps: Milkshakson-Translations
 ## SavedVariables: MilkshaksonPhoneDB
 ## SavedVariablesPerCharacter: MilkshaksonPhoneCharDB
 ## AddonCompartmentFunc: MilkshaksonPhone_OnAddonCompartmentClick
