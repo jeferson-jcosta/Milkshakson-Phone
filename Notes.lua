@@ -4,6 +4,15 @@
 local ADDON, ns = ...
 
 ns.NOTES = {
+    { v = "0.8.3",
+      en = {
+        "**Translation packs:** a separate addon can add a new language; the language picker lists it.",
+        "**Performance meter:** Options > Performance (or `/ph perf`) shows how much time the phone took this session: the worst call and how many took 16 ms or more.",
+      },
+      pt = {
+        "**Pacotes de tradução:** um addon separado pode adicionar um idioma novo; o seletor de idioma mostra ele.",
+        "**Medidor de desempenho:** Opções > Desempenho (ou `/ph perf`) mostra quanto tempo o telefone gastou nesta sessão: a pior chamada e quantas levaram 16 ms ou mais.",
+      } },
     { v = "0.8.2",
       en = {
         "The banner in combat inside an instance now says it right: the game hides chat messages from addons there (a game rule); the ones sent meanwhile can't be shown, new ones show up again after combat.",

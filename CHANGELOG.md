@@ -1,6 +1,6 @@
 # Changelog - Milkshakson - Phone
 
-## Unreleased
+## 0.8.3
 - **Translation packs:** a separate addon (for example "Milkshakson-Translations") can add a new language without changing this one; the language picker in the options lists it (shared MilkshaksonUI v15, see README).
 - **Performance meter:** Options > Performance (or `/ph perf`) shows how much time the phone's own code took this session, per event, redraw and mouse check: the worst call and how many took 16 ms or more (a dropped frame). Kept in the saved variables, to find any freeze. Load test: 2000 Trade messages with the chat open, no new frames, no slowdown as the history grows.
 
