@@ -2082,8 +2082,13 @@ function ns:Layout()
         chatView:SetShown(not m and openKey ~= "combat")
         if not m and openKey == "combat" then ns.Combat:Show() else ns.Combat:Hide() end
         inputBar:SetShown(bar)
-        grip:SetShown(not m and not settings.locked)
-        for _, z in ipairs(ns.sizers or {}) do z:SetShown(not m and not settings.locked) end
+        -- minimized: the width can change too (side edges + corner grip); its
+        -- height is the content's (user 2026-12-11)
+        grip:SetShown(not settings.locked)
+        for _, z in ipairs(ns.sizers or {}) do
+            z:SetShown(not settings.locked and (not m or z.point == "LEFT" or z.point == "RIGHT"))
+        end
+        if phone.SetResizeBounds then phone:SetResizeBounds(250, m and 20 or 260, 700, 1000) end
     end
     if min then
         ns:UpdateFeed(true) -- (its height is part of the minimized height; the animation goes there)
@@ -3111,15 +3116,24 @@ local function Build()
     grip = CreateFrame("Button", nil, phone)
     grip:SetSize(14, 14)
     grip:SetPoint("BOTTOMRIGHT", -3, 3)
+    grip:SetFrameLevel(phone:GetFrameLevel() + 31)   -- over the minimized row and pills too
     grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
     grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
     local function EndSizing()
         phone:StopMovingOrSizing()
-        settings.w, settings.h = math.floor(Num(phone:GetWidth(), settings.w)), math.floor(Num(phone:GetHeight(), settings.h))
+        settings.w = math.floor(Num(phone:GetWidth(), settings.w))
+        if settings.min and not ns.peek then
+            phone:SetHeight(MiniH())   -- minimized: only the width is the user's
+        else
+            settings.h = math.floor(Num(phone:GetHeight(), settings.h))
+        end
         SavePoint()
         ns:Refresh()
     end
-    grip:SetScript("OnMouseDown", function() phone:StartSizing("BOTTOMRIGHT") end)
+    grip:SetScript("OnMouseDown", function()
+        if settings.locked then return end
+        phone:StartSizing((settings.min and not ns.peek) and "RIGHT" or "BOTTOMRIGHT")
+    end)
     grip:SetScript("OnMouseUp", EndSizing)
 
     -- Resize by dragging any border or corner (invisible handles over the edges).
@@ -3131,8 +3145,11 @@ local function Build()
         s:EnableMouse(true)
         if w then s:SetWidth(w) end
         if h then s:SetHeight(h) end
+        s.point = point
         s:SetScript("OnMouseDown", function(_, btn)
-            if btn == "LeftButton" and not settings.locked and not settings.min then phone:StartSizing(point) end
+            if btn ~= "LeftButton" or settings.locked then return end
+            if settings.min and not ns.peek and point ~= "LEFT" and point ~= "RIGHT" then return end
+            phone:StartSizing(point)
         end)
         s:SetScript("OnMouseUp", EndSizing)
         ns.sizers[#ns.sizers + 1] = s
