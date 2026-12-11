@@ -2561,13 +2561,47 @@ function ns:SyncStrata(min)
     if min == nil then min = settings.min and not ns.peek end
     -- minimized: MEDIUM above the action bars' art (lion / gryphon), so the
     -- phone's edge and resize grip stay reachable (user 2026-12-11)
-    local want = (settings.onTop and not min) and "HIGH" or "MEDIUM"
-    if phone:GetFrameStrata() ~= want then
-        phone:SetFrameStrata(want)
-        if want == "MEDIUM" and (phone:GetFrameLevel() or 0) < 40 then phone:SetFrameLevel(40) end
+    local want, lvl = (settings.onTop and not min) and "HIGH" or "MEDIUM", nil
+    if want == "MEDIUM" then want, lvl = ns.AboveBarArt() end
+    local changed = phone:GetFrameStrata() ~= want
+    if changed then phone:SetFrameStrata(want) end
+    if lvl and phone:GetFrameLevel() ~= lvl then phone:SetFrameLevel(lvl); changed = true end
+    if changed then
         ns:FitProfessions()
         ns:SyncProfButtons()
     end
+end
+
+-- Strata + level just above the action bar's art (lion / gryphon end caps,
+-- the bar itself), read from the game's frames: the minimized phone covers
+-- them, so its edge and resize corner stay reachable (user 2026-12-11).
+ns.STRATA_N = { BACKGROUND = 1, LOW = 2, MEDIUM = 3, HIGH = 4, DIALOG = 5 }
+function ns.AboveBarArt()
+    local best, lvl = "MEDIUM", 40
+    local function look(r)
+        if type(r) ~= "table" then return end
+        local f = r
+        if not f.GetFrameLevel and f.GetParent then f = f:GetParent() end   -- a texture: its frame
+        if not (f and f.GetFrameLevel and f.GetFrameStrata) then return end
+        local s, l = f:GetFrameStrata(), tonumber(f:GetFrameLevel()) or 0
+        local N = ns.STRATA_N
+        local n = N[s]
+        if not n or n > N.HIGH then return end
+        if n > N[best] then best, lvl = s, l + 5
+        elseif s == best then lvl = math.max(lvl, l + 5) end
+    end
+    for _, bar in ipairs({ _G.MainActionBar, _G.MainMenuBar }) do
+        if type(bar) == "table" then
+            look(bar)
+            local caps = rawget(bar, "EndCaps")
+            if type(caps) == "table" then
+                look(caps)
+                look(rawget(caps, "LeftEndCap"))
+                look(rawget(caps, "RightEndCap"))
+            end
+        end
+    end
+    return best, math.min(lvl, 9000)
 end
 
 -- Esc minimizes the open phone (option escMinimize). A small invisible frame in
