@@ -999,7 +999,7 @@ function ns:SetReplace(on)
     ns:Layout()
 end
 
--- The game hid a message from addons (combat / encounter): only a banner.
+-- The game hid a message from addons (combat / encounter): only a lock icon in the status line.
 -- The game's chat (and other chat addons) stays hidden while the phone is on:
 -- the user does not want two chats, and reparenting the game's chat frames
 -- in combat is best avoided.
@@ -2933,17 +2933,24 @@ local function Build()
     chatScroll:SetPoint("BOTTOMRIGHT", -10, 0)   -- room for the scroll bar
     ns.chatBar = ScrollBar(chatScroll, function() Safe(ns.More, ns) end)
 
-    -- Shown while the game hides messages from addons.
-    banner = CreateFrame("Frame", nil, phone)
-    banner:SetPoint("TOPLEFT", status, "BOTTOMLEFT")
-    banner:SetPoint("TOPRIGHT", status, "BOTTOMRIGHT")
-    banner:SetHeight(44)
-    banner:SetFrameLevel(phone:GetFrameLevel() + 20)
-    Tex(banner, "BACKGROUND", COL.warn, 0.95):SetAllPoints()
-    local bt = Font(banner, "GameFontHighlightSmall", COL.text)
-    bt:SetPoint("TOPLEFT", 8, -4)
-    bt:SetPoint("BOTTOMRIGHT", -8, 4)
-    bt:SetText(L.BLOCKED)
+    -- Shown while the game hides messages from addons: a small lock in the
+    -- status line (user 2026-12-11: the red banner read as an error).
+    banner = CreateFrame("Button", "MilkshaksonPhoneBlocked", status)
+    banner:SetSize(12, 12)
+    banner:SetPoint("RIGHT", ns.themeButton, "LEFT", -6, 0)
+    banner.icon = banner:CreateTexture(nil, "ARTWORK")
+    banner.icon:SetAllPoints()
+    banner.icon:SetTexture("Interface\\LFGFrame\\UI-LFG-ICON-LOCK")
+    banner.icon:SetVertexColor(0.8, 0.8, 0.8)
+    banner:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(L.BLOCKED_TITLE)
+        GameTooltip:AddLine(L.BLOCKED, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    banner:SetScript("OnLeave", GameTooltip_Hide)
+    banner:SetScript("OnShow", function() zoneText:SetPoint("RIGHT", banner, "LEFT", -6, 0) end)
+    banner:SetScript("OnHide", function() zoneText:SetPoint("RIGHT", ns.themeButton, "LEFT", -10, 0) end)
     banner:Hide()
 
     errorBox = CreateFrame("Button", nil, phone)
