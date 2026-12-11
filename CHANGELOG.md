@@ -1,6 +1,9 @@
 # Changelog - Milkshakson - Phone
 
 ## Unreleased
+- **Group chat in combat:** in combat inside an instance the game hides party / raid lines from addons. The phone now shows them live anyway (display only, the game's own text): minimized, in the group lines under the pills; open, in a box at the bottom of the chat. They can't be saved in the chat (a game rule) and go a minute after combat ends. Follows the option "Minimized, in a party / raid: show the group chat's last messages".
+- **The minimized phone is above the action bar's lion / gryphon art**, so its edge and resize corner stay reachable.
+- **Professions bar:** on a narrow phone the levels (225/300) get a smaller font instead of being cut.
 - The red "messages hidden in combat" banner is gone: now a small lock in the status line, next to the theme button, while the game hides chat from addons (mouse over it for the explanation). It goes away when combat ends.
 
 ## 0.8.3

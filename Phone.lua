@@ -333,9 +333,10 @@ function ns:SyncProfButtons()
     for _, it in ipairs(items) do
         local b = rawget(it, "click")
         if b then
-            if b:GetFrameStrata() ~= strata then -- follows the phone (option onTop)
+            local lvl = (profBar:GetFrameLevel() or 1) + 20
+            if b:GetFrameStrata() ~= strata or b:GetFrameLevel() ~= lvl then -- follows the phone (option onTop)
                 b:SetFrameStrata(strata)
-                b:SetFrameLevel((profBar:GetFrameLevel() or 1) + 20)
+                b:SetFrameLevel(lvl)
             end
             -- Placed by coordinates on UIParent, never anchored to the item: a frame a
             -- secure button is anchored to becomes protected in combat, and then the
@@ -539,17 +540,33 @@ function ns:ProfRoom()
     return left, right
 end
 
+-- Font size of a level text, as a share of its normal size (1 = normal).
+function ns.TextScale(fs, k)
+    if rawget(fs, "scaleK") == k then return end
+    fs.scaleK = k
+    if type(fs.SetTextScale) == "function" and pcall(fs.SetTextScale, fs, k) then return end
+    local base = rawget(fs, "baseFont")
+    if not base then
+        local file, size, flags = fs:GetFont()
+        if type(file) ~= "string" or type(size) ~= "number" then return end
+        base = { file, size, flags }
+        fs.baseFont = base
+    end
+    fs:SetFont(base[1], math.max(6, base[2] * k), base[3])
+end
+
 -- Professions in the room there is: icon + level side by side; when that does
 -- not fit, the level under the icon; still too narrow, spread evenly (levels
 -- clipped). The icons always show.
 function ns:FitProfessions()
     if not profBar then return end
-    local items, n = rawget(profBar, "items") or {}, profBar.n or 0
+    local items, n = rawget(profBar, "items") or {}, tonumber(rawget(profBar, "n")) or 0
     if n == 0 then ns.profWidth = 0; return end
     local left, right = ns:ProfRoom()
     local room = math.max(0, right - left)
     local rowW, colW, tw = 0, 0, {}
     for i = 1, n do
+        ns.TextScale(items[i].text, 1)   -- measure at full size
         tw[i] = tonumber(items[i].text:GetStringWidth()) or 40
         rowW = rowW + 27 + math.max(30, tw[i]) + (i > 1 and 16 or 0)
         colW = colW + math.max(22, tw[i]) + (i > 1 and 8 or 0)
@@ -574,7 +591,11 @@ function ns:FitProfessions()
             it.ring:SetPoint("TOP", 0, 0)
             it.text:SetPoint("TOP", it.ring, "BOTTOM", 0, -1)
             w = step or math.max(22, tw[i])
-            if step and tw[i] > step then it.text:SetWidth(step) end
+            -- narrow: the level's font shrinks with the room instead of being cut
+            if step and tw[i] > step - 2 then
+                ns.TextScale(it.text, math.max(0.5, (step - 2) / tw[i]))
+                it.text:SetWidth(step)
+            end
         end
         it:SetWidth(w)
         it:ClearAllPoints()
@@ -1010,6 +1031,69 @@ function ns:Blocked(event)
     if ns.blocked then return end
     ns.blocked = true
     banner:Show()
+end
+
+-- Group chat in combat (user 2026-12-11): the game hands addons party / raid
+-- lines as secret values. They can't be read, compared or saved, but a plain
+-- ScrollingMessageFrame may display them: ns.live shows them (minimized: in
+-- the group feed; open: over the bottom of the chat) and keeps nothing.
+-- Display only: nothing is sent, nothing protected is touched.
+ns.LIVE_EVENTS = { CHAT_MSG_PARTY = "PARTY", CHAT_MSG_PARTY_LEADER = "PARTY_LEADER", CHAT_MSG_RAID = "RAID",
+    CHAT_MSG_RAID_LEADER = "RAID_LEADER", CHAT_MSG_RAID_WARNING = "RAID_WARNING",
+    CHAT_MSG_INSTANCE_CHAT = "INSTANCE_CHAT", CHAT_MSG_INSTANCE_CHAT_LEADER = "INSTANCE_CHAT_LEADER" }
+
+function ns:BuildLive(parent)
+    local f = CreateFrame("ScrollingMessageFrame", "MilkshaksonPhoneLive", parent)
+    f:SetFrameLevel(parent:GetFrameLevel() + 25)
+    f:SetFontObject(GameFontHighlightSmall)
+    f:SetJustifyH("LEFT")
+    f:SetFading(false)
+    f:SetMaxLines(60)
+    if f.SetInsertMode then pcall(f.SetInsertMode, f, "BOTTOM") end
+    f:EnableMouseWheel(true)
+    f:SetScript("OnMouseWheel", function(self, d) if d > 0 then self:ScrollUp() else self:ScrollDown() end end)
+    f.bg = f:CreateTexture(nil, "BACKGROUND")
+    f.bg:SetPoint("TOPLEFT", -4, 18)
+    f.bg:SetPoint("BOTTOMRIGHT", 4, -4)
+    f.bg:SetColorTexture(0.02, 0.03, 0.05, 0.92)
+    f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    f.title:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 0, 3)
+    f.title:SetText(L.LIVE_TITLE)
+    f.on = false
+    f:Hide()
+    ns.live = f
+end
+
+-- A secret group line: shown live. Returns true when it could be shown.
+function ns:LiveLine(event, text, sender)
+    local f, t = ns.live, ns.LIVE_EVENTS[event or ""]
+    if not (f and t) then return false end
+    local info = ChatTypeInfo and ChatTypeInfo[t]
+    local r, g, b = 1, 0.66, 0.25
+    if info and info.r then r, g, b = info.r, info.g, info.b end
+    local who = sender
+    if not (issecretvalue and issecretvalue(sender)) then who = Route.Short and Route.Short(sender) or sender end
+    local ok = pcall(function() f:AddMessage(who .. ": " .. text, r, g, b) end)
+        or pcall(function() f:AddMessage(text, r, g, b) end)
+    if not ok then return false end
+    f.on, f.t = true, time()
+    ns:UpdateFeed()
+    return true
+end
+
+-- After combat the lines stay a minute to be read, then go (the new ones are
+-- saved in the chat as usual again).
+function ns:LiveEnd()
+    local f = ns.live
+    if not (f and f.on) then return end
+    local t = f.t
+    local function done()
+        if f.t ~= t or (InCombatLockdown and InCombatLockdown()) then return end
+        f.on = false
+        f:Clear()
+        ns:UpdateFeed()
+    end
+    if C_Timer and C_Timer.After then C_Timer.After(60, done) else done() end
 end
 
 function ns:Unblock()
@@ -2217,10 +2301,30 @@ function ns:UpdateFeed(noFit)
             fs:Show()
         end
     end
+    -- in combat the game hides group lines from addons: its live lines
+    -- (ns.live, display only) take the feed's place while minimized
+    local live = ns.live
+    local liveOn = live and rawget(live, "on") and settings.groupFeed and true or false
+    if liveOn and min then n = 0 end
     for i = n + 1, #feed.lines do feed.lines[i]:Hide() end
-    feed.key = key
-    feed:SetShown(n > 0)
-    local h = n > 0 and (n * ns.FEED_LINE + 8) or 0
+    feed.key = key or (liveOn and min and ns:GroupChatKey()) or nil
+    local liveH = ns.FEED_MAX * ns.FEED_LINE + 8
+    if live then
+        live:ClearAllPoints()
+        if liveOn and min then
+            live:SetPoint("TOPLEFT", feed, "TOPLEFT", 12, -4)
+            live:SetPoint("BOTTOMRIGHT", feed, "BOTTOMRIGHT", -10, 4)
+            live.bg:Hide()
+        elseif liveOn and ns.chatScroll then
+            live:SetPoint("BOTTOMLEFT", ns.chatScroll, "BOTTOMLEFT", 4, 4)
+            live:SetPoint("BOTTOMRIGHT", ns.chatScroll, "BOTTOMRIGHT", -4, 4)
+            live:SetHeight(5 * ns.FEED_LINE + 22)
+            live.bg:Show()
+        end
+        live:SetShown(liveOn and (min or ns.chatScroll ~= nil) or false)
+    end
+    feed:SetShown(n > 0 or (liveOn and min))
+    local h = n > 0 and (n * ns.FEED_LINE + 8) or ((liveOn and min) and liveH) or 0
     feed:SetHeight(math.max(h, 1))
     if ns.feedH ~= h then
         ns.feedH = h
@@ -2455,9 +2559,12 @@ end
 function ns:SyncStrata(min)
     if not (phone and settings) then return end
     if min == nil then min = settings.min and not ns.peek end
-    local want = (settings.onTop and not min) and "HIGH" or "LOW"
+    -- minimized: MEDIUM above the action bars' art (lion / gryphon), so the
+    -- phone's edge and resize grip stay reachable (user 2026-12-11)
+    local want = (settings.onTop and not min) and "HIGH" or "MEDIUM"
     if phone:GetFrameStrata() ~= want then
         phone:SetFrameStrata(want)
+        if want == "MEDIUM" and (phone:GetFrameLevel() or 0) < 40 then phone:SetFrameLevel(40) end
         ns:FitProfessions()
         ns:SyncProfButtons()
     end
@@ -2713,6 +2820,7 @@ local function Build()
     feed:SetScript("OnClick", function(self) if self.key then ns:Open(self.key) end end)
     feed:Hide()
     ns.feed = feed
+    ns:BuildLive(phone)
     listTitle = Font(lh, "GameFontNormalLarge", COL.text)
     listTitle:SetPoint("LEFT", lh, "BOTTOMLEFT", 12, -math.floor(MINI_ROW / 2))
     -- the buttons sit on the status line (clock / money / zone), so the
@@ -2931,6 +3039,7 @@ local function Build()
     local cv = ns.Combat:Build(phone, listView, INPUT_H + 10, HEAD_H)
     chatScroll:SetPoint("TOPLEFT", ch, "BOTTOMLEFT", 0, -2)
     chatScroll:SetPoint("BOTTOMRIGHT", -10, 0)   -- room for the scroll bar
+    ns.chatScroll = chatScroll
     ns.chatBar = ScrollBar(chatScroll, function() Safe(ns.More, ns) end)
 
     -- Shown while the game hides messages from addons: a small lock in the
@@ -3114,7 +3223,10 @@ function ns.OnChat(_, event, ...)
     if event == "CHAT_MSG_SYSTEM" then Safe(ns.WhoSystem, ns, (...)) end
     local r, why = Route:Classify(event, ...)
     if not r then
-        if why == "secret" then ns:Blocked(event) end
+        if why == "secret" then
+            local sh = settings.groupFeed and ns:LiveLine(event, ...)
+            if not sh then ns:Blocked(event) end
+        end
         return
     end
     if r.kind == "system" and not (r.msg.npc and settings.showNPC or (not r.msg.npc and settings.showSystem)) then return end
@@ -3236,6 +3348,7 @@ local function OnEvent(self, event, ...)
             if settings.min and not ns.peek then ns:Minimize(false) end
         end
         ns:Unblock()
+        ns:LiveEnd()
         ns:UpdateFeed()
         if event == "PLAYER_REGEN_ENABLED" and ns.joinAfterCombat then ns:AutoJoin(); Later() end
         UpdateStatus()
