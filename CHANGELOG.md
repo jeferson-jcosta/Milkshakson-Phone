@@ -1,6 +1,7 @@
 # Changelog - Milkshakson - Phone
 
 ## Unreleased
+- **Loot rolls as important as the group chat:** while minimized, new rolls get their own unread pill (with the count) right after the group's; click it to open the rolls.
 - **Loot rolls, one card per item:** the item with its icon on top, then who won it ("You won!" in gold when it was you, "Rolling..." while open), then your own roll on its own line, then everyone else's rolls in a softer colour. Cards are left aligned, with the time, and the ones you rolled **Need** on have an orange background.
 
 ## 0.8.4

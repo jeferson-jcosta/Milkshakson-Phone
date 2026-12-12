@@ -2152,6 +2152,11 @@ function ns:MiniCounts()
     end
     if best == "raid" then ev, label = "RAID", L.K_raid elseif best == "instance" then ev, label = "INSTANCE_CHAT", L.K_instance end
     if n > 0 then out[#out + 1] = { id = "party", label = label, ev = ev, n = n, key = best } end
+    -- loot rolls: as important as the group (its own pill, right after it)
+    local ro = convs.rolls
+    if ro and settings.showRolls and not ro.muted and (ro.unread or 0) > 0 then
+        out[#out + 1] = { id = "rolls", label = L.K_rolls, ev = "LOOT", n = ro.unread, key = "rolls" }
+    end
     local wn, wkey, wlast = 0, nil, -1
     for key, c in pairs(convs) do
         if (c.kind == "whisper" or c.kind == "bn") and not c.muted and (c.unread or 0) > 0 then
