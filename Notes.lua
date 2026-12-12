@@ -4,6 +4,19 @@
 local ADDON, ns = ...
 
 ns.NOTES = {
+    { v = "0.8.4",
+      en = {
+        "**Group chat in combat:** in combat inside an instance the game hides party / raid lines from addons. The phone now shows them live, display only (minimized: in the group lines; open: in a box at the bottom of the chat). They are not saved (a game rule) and go a minute after combat ends. If the game refuses even that, a small lock shows instead.",
+        "**Minimized phone:** above the action bar's lion / gryphon art, and resizable there too: drag a side edge or the corner to change its width.",
+        "**Professions bar:** on a narrow phone the levels (225/300) get a smaller font instead of being cut.",
+        "The red \"messages hidden in combat\" banner is gone: a small lock in the status line instead (mouse over it for the explanation).",
+      },
+      pt = {
+        "**Chat do grupo em combate:** em combate dentro de instância o jogo esconde as linhas da party / raide dos addons. Agora o telefone mostra elas ao vivo, só na tela (minimizado: nas linhas do grupo; aberto: numa caixa no fim da conversa). Não ficam salvas (regra do jogo) e somem um minuto depois do combate. Se o jogo recusar até isso, aparece um cadeado.",
+        "**Telefone minimizado:** fica acima do leão / grifo da barra de ações, e dá para redimensionar: puxe uma borda lateral ou o canto para mudar a largura.",
+        "Correção: na barra de profissões, os níveis (225/300) diminuem a fonte em vez de cortar num telefone estreito.",
+        "Correção: o banner vermelho de \"mensagens ocultas em combate\" saiu; agora é um cadeado pequeno na barra de status (passe o mouse para a explicação).",
+      } },
     { v = "0.8.3",
       en = {
         "**Translation packs:** a separate addon can add a new language; the language picker lists it.",
