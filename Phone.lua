@@ -24,7 +24,7 @@ local COL = {
     inB = { 0.122, 0.173, 0.2 }, outB = { 0.0, 0.361, 0.294 }, info = { 0.09, 0.14, 0.16 },
     text = { 0.91, 0.93, 0.94 }, sub = { 0.53, 0.59, 0.63 }, accent = { 0.145, 0.827, 0.4 },
     sep = { 0.14, 0.19, 0.21 }, input = { 0.165, 0.224, 0.259 }, warn = { 0.55, 0.32, 0.05 },
-    ring = { 0.25, 0.35, 0.4 },
+    ring = { 0.25, 0.35, 0.4 }, rollNeed = { 0.3, 0.15, 0.04 },   -- loot roll card where you rolled Need
 }
 local settings
 
@@ -1851,7 +1851,23 @@ local function PlaceMsg(c, m, maxW, group)
     local tw = math.min(maxW, Num(b.text:GetUnboundedStringWidth(), maxW))
     local w, h
     b:ClearAllPoints()
-    if m.info then
+    if m.info and m.roll then
+        -- a loot roll: one card per item, left aligned, the whole width;
+        -- tinted when you rolled Need on it (Rolls.lua builds the lines)
+        local my = ns.Rolls and ns.Rolls:Mine(m.roll)
+        local t = (my and my.kind == "need") and COL.rollNeed or COL.info
+        b.bg:SetColorTexture(t[1], t[2], t[3], 1)
+        local fc = COL.text      -- names in plain text; the lines carry their own colours
+        b.text:SetTextColor(fc[1], fc[2], fc[3])
+        b.text:SetJustifyH("LEFT")
+        b.name:Hide()
+        b.time:SetText(Clock(m.t))
+        b.time:Show()
+        b.text:SetWidth(maxW + 2)
+        b.text:SetPoint("TOPLEFT", 8, -6)
+        w, h = maxW + 18, Num(b.text:GetStringHeight(), 14) + 23
+        b:SetPoint("TOPLEFT", chatContent, "TOPLEFT", 8, -view.y)
+    elseif m.info then
         local t = COL.info
         b.bg:SetColorTexture(t[1], t[2], t[3], 1)
         local fc = tc or COL.sub

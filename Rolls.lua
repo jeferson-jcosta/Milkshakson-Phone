@@ -95,26 +95,72 @@ end
 local ORDER = { "need", "greed", "de", "transmog", "pass" }
 local KIND_COL = { need = "ff8040", greed = "40c0ff", de = "c080ff", transmog = "ff80ff", pass = "909090" }
 
--- Builds the message text of one item: item, one line per roll type, winner.
+-- Is this name me? (the game may write it with or without the realm / last name)
+local function Base(n) return (tostring(n or ""):gsub("%-.*$", "")) end
+function R:IsMe(name)
+    local me = (ns.Route and ns.Route.myName) or (UnitName and UnitName("player"))
+    if not (me and name) then return false end
+    local a, b = Base(name), Base(me)
+    return a == b or a:find(b .. " ", 1, true) == 1 or b:find(a .. " ", 1, true) == 1
+end
+
+-- my roll on this item: its entry { kind, roll } and my name there, or nil
+function R:Mine(e)
+    for name, r in pairs(e and e.rolls or {}) do
+        if R:IsMe(name) then return r, name end
+    end
+end
+
+local function KindRoll(kind, roll)
+    local t = kind and L["ROLL_" .. kind] or ""
+    if roll then t = (t ~= "" and (t .. " ") or "") .. roll end
+    return t
+end
+
+local function ItemIcon(link)
+    local id = type(link) == "string" and tonumber(link:match("item:(%d+)"))
+    local f = id and ((C_Item and C_Item.GetItemIconByID) or GetItemIcon)
+    local ok, icon = false, nil
+    if f then ok, icon = pcall(f, id) end
+    return ok and icon and ("|T" .. icon .. ":16:16:0:0|t ") or ""
+end
+
+-- One card per item:
+--   [icon] [item]
+--   Won by X (Need 6)          or "You won!" in gold, "Rolling..." while open
+--   You: Need (6)              when you rolled and did not win (your colour)
+--   Need: A (6) / Greed: ...   everyone else's rolls, muted
 function R:Text(e)
-    local lines = { e.item }
+    local lines = { ItemIcon(e.item) .. e.item }
+    local mine, myName = R:Mine(e)
+    local wonByMe = e.winner and R:IsMe(e.winner)
+    if e.winner then
+        local how = KindRoll(e.winKind, e.winRoll)
+        how = how ~= "" and (" |cffb0b0b0(" .. how .. ")|r") or ""
+        if wonByMe then
+            lines[#lines + 1] = "|cffffd100" .. L.ROLL_YOU_WON .. "|r" .. how
+        else
+            lines[#lines + 1] = "|cff40ff40" .. L.ROLL_WON:format(e.winner) .. "|r" .. how
+        end
+    elseif e.allpass then
+        lines[#lines + 1] = "|cff909090" .. L.ROLL_ALLPASS .. "|r"
+    else
+        lines[#lines + 1] = "|cff909090" .. L.ROLL_OPEN .. "|r"
+    end
+    if mine and not wonByMe and mine.kind then
+        lines[#lines + 1] = "|cff" .. KIND_COL[mine.kind] .. L.ROLL_YOU:format(KindRoll(mine.kind, mine.roll)) .. "|r"
+    end
     for _, k in ipairs(ORDER) do
         local who = {}
         for name, r in pairs(e.rolls) do
-            if r.kind == k then who[#who + 1] = { name = name, roll = r.roll } end
+            if r.kind == k and name ~= myName then who[#who + 1] = { name = name, roll = r.roll } end
         end
         if #who > 0 then
             table.sort(who, function(a, b) return (a.roll or -1) > (b.roll or -1) end)
             local parts = {}
             for _, w in ipairs(who) do parts[#parts + 1] = w.name .. (w.roll and (" (" .. w.roll .. ")") or "") end
-            lines[#lines + 1] = "|cff" .. KIND_COL[k] .. L["ROLL_" .. k] .. ":|r " .. table.concat(parts, ", ")
+            lines[#lines + 1] = "|cff" .. KIND_COL[k] .. L["ROLL_" .. k] .. ":|r |cffa0a0a0" .. table.concat(parts, ", ") .. "|r"
         end
-    end
-    if e.winner then
-        lines[#lines + 1] = "|cff40ff40" .. L.ROLL_WON:format(e.winner) .. "|r"
-            .. ((e.winKind or e.winRoll) and (" (" .. (e.winKind and L["ROLL_" .. e.winKind] or "") .. (e.winRoll and (" " .. e.winRoll) or "") .. ")") or "")
-    elseif e.allpass then
-        lines[#lines + 1] = "|cff909090" .. L.ROLL_ALLPASS .. "|r"
     end
     return table.concat(lines, "\n")
 end

@@ -1,5 +1,8 @@
 # Changelog - Milkshakson - Phone
 
+## Unreleased
+- **Loot rolls, one card per item:** the item with its icon on top, then who won it ("You won!" in gold when it was you, "Rolling..." while open), then your own roll on its own line, then everyone else's rolls in a softer colour. Cards are left aligned, with the time, and the ones you rolled **Need** on have an orange background.
+
 ## 0.8.4
 - **Group chat in combat:** in combat inside an instance the game hides party / raid lines from addons. The phone now shows them live anyway (display only, the game's own text): minimized, in the group lines under the pills; open, in a box at the bottom of the chat. They can't be saved in the chat (a game rule) and go a minute after combat ends. Follows the option "Minimized, in a party / raid: show the group chat's last messages".
 - **The minimized phone is above the action bar's lion / gryphon art**, and can be resized there too: drag a side edge or the corner to change its width (its height follows its content). Drag the top bars to move it.
