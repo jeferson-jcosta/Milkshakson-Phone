@@ -7,10 +7,16 @@ function ns:BuildOptions(db)
     if not UI then return end
     local R = function() if ns.Refresh then ns:Refresh() end end
 
-    local p = UI:NewPanel("Phone", L.CFG_DESC)
-    if UI.FairPlay then UI:FairPlay(p, ns.localeCode) end -- fair play notice (all Milkshakson addons)
+    local root = UI:NewPanel("Phone", L.CFG_DESC)
+    if UI.FairPlay then UI:FairPlay(root, ns.localeCode) end -- fair play notice (all Milkshakson addons)
+    -- settings grouped in tabs (lib v16; older lib: one long page with sections)
+    local function Tab(name, section)
+        if UI.Tab then return UI:Tab(root, name) end
+        UI:Section(root, section or name)
+        return root
+    end
 
-    UI:Section(p, L.CFG_CHAT_SECTION)
+    local p = Tab(L.CFG_CHAT_SECTION)
     UI:Check(p, L.CFG_CHAT, L.CFG_CHAT_TIP, function() return db.replaceChat end, function(v) ns:SetReplace(v) end)
     UI:Slider(p, L.CFG_FONT, 0.8, 1.6, 0.05, "%.2fx", function() return db.fontScale end,
         function(v) db.fontScale = math.floor(v * 100 + 0.5) / 100; if ns.ApplyFontScale then ns:ApplyFontScale() end end, L.CFG_FONT_TIP)
@@ -39,7 +45,8 @@ function ns:BuildOptions(db)
         { L.CFG_RESET, function() SlashCmdList.MILKSHAKSONPHONE("reset") end },
     })
 
-    UI:Section(p, L.CFG_CONVS)
+    p = Tab(L.TAB_EXTRAS, L.CFG_CONVS)
+    if UI.Tab then UI:Section(p, L.CFG_CONVS) end
     UI:Check(p, L.CFG_AUTOJOIN, L.CFG_AUTOJOIN_TIP, function() return db.autoJoin end, function(v) db.autoJoin = v; if v then ns:AutoJoin() end end)
     UI:Section(p, L.CFG_FILTERS)
     local function Hide(kind, on) if not on and ns.CloseKind then ns:CloseKind(kind) end R() end
@@ -74,19 +81,19 @@ function ns:BuildOptions(db)
         { L.CFG_CLEAR, function() SlashCmdList.MILKSHAKSONPHONE("clear") end },
     })
 
-    UI:Section(p, L.CFG_DATA)
+    p = Tab(L.TAB_GENERAL, L.CFG_DATA)
+    UI:Buttons(p, { { L.ABOUT, function() if ns.ShowAbout then ns:ShowAbout() end end }, { L.WHATS_NEW, function() if ns.ShowWhatsNew then ns:ShowWhatsNew(true) end end } })
+    if UI.Tab then UI:Section(p, L.CFG_DATA) end
     UI:Note(p, L.CFG_DATA_NOTE)
     p.y = p.y - 12
-
-    UI:Buttons(p, { { L.ABOUT, function() if ns.ShowAbout then ns:ShowAbout() end end }, { L.WHATS_NEW, function() if ns.ShowWhatsNew then ns:ShowWhatsNew(true) end end } })
 
     UI:Section(p, L.CFG_LANGUAGE)
     UI:Language(p, ns, db, R)
 
     UI:Support(p)
 
-    ns.optionsPanel = p
-    ns.optionsCategory = UI:Register(p, "Phone")
+    ns.optionsPanel = root
+    ns.optionsCategory = UI:Register(root, "Phone")
 end
 
 function ns:OpenOptions()
