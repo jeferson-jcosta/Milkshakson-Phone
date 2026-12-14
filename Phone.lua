@@ -1745,6 +1745,30 @@ function ns:OnLink(link, text, button)
     end
     if kind == "BNplayer" then return end
     if SetItemRef then SetItemRef(link, text, button, ChatFrame1) end
+    -- "[Show message]" of a message the game hid as maybe inappropriate: the game
+    -- shows it again only in its own (hidden) chat frames; take the text of that
+    -- line from the game and put it in this bubble.
+    if kind == "censoredmessage" then ns:Uncensor(tonumber(rest:match("^(%d+)")), ns.linkOwner) end
+end
+
+function ns:Uncensor(line, bubble)
+    local C = C_ChatInfo
+    local m = bubble and bubble.msg
+    local got
+    if line and C then
+        if C.IsChatLineCensored and C.UncensorChatLine then
+            local ok, still = pcall(C.IsChatLineCensored, line)
+            if ok and still then pcall(C.UncensorChatLine, line) end
+        end
+        if C.GetChatLineText then
+            local ok, t = pcall(C.GetChatLineText, line)
+            if ok and type(t) == "string" and not (issecretvalue and issecretvalue(t)) and t ~= "" then got = t end
+        end
+    end
+    settings.lastCensor = { line = line or "-", got = got and "yes" or "no", api = (C and C.GetChatLineText) and "yes" or "no" }
+    if not (m and got) then return end
+    m.text = got
+    ns:Redraw()
 end
 
 local function Bubble(i)

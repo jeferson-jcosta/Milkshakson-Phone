@@ -2,6 +2,7 @@
 
 ## Unreleased
 - **Options in tabs:** the settings page is grouped in tabs (one subject per tab) instead of one long page; the open tab is kept when you change the language (shared MilkshaksonUI v16).
+- **"[Show message]" works:** on a message the game hid as maybe inappropriate, clicking "[Show message]" now shows the real text in the phone (before, only the game's hidden chat got it).
 
 ## 0.9.0
 - **Loot rolls as important as the group chat:** while minimized, new rolls get their own unread pill (with the count) right after the group's; click it to open the rolls.
