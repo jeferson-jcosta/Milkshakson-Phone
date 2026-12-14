@@ -4,6 +4,15 @@
 local ADDON, ns = ...
 
 ns.NOTES = {
+    { v = "0.9.0",
+      en = {
+        "**Loot rolls, one card per item:** the item with its icon, then who won it (\"You won!\" in gold when it was you), your own roll on its own line, and everyone else's rolls in a softer colour. Items you rolled **Need** on get an orange card.",
+        "**Loot rolls as important as the group chat:** while minimized, new rolls get their own unread badge right after the group's.",
+      },
+      pt = {
+        "**Rolagens de loot, um cartão por item:** o item com o ícone, depois quem ganhou (\"Você ganhou!\" em dourado quando foi você), sua rolagem numa linha própria e as dos outros numa cor mais suave. Itens em que você deu **Need** ficam num cartão laranja.",
+        "**Rolagens com a mesma importância do chat do grupo:** minimizado, as rolagens novas ganham a própria badge de não lidas, logo depois da do grupo.",
+      } },
     { v = "0.8.4",
       en = {
         "**Group chat in combat:** in combat inside an instance the game hides party / raid lines from addons. The phone now shows them live, display only (minimized: in the group lines; open: in a box at the bottom of the chat). They are not saved (a game rule) and go a minute after combat ends. If the game refuses even that, a small lock shows instead.",
