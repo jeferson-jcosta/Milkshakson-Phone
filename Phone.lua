@@ -355,6 +355,18 @@ function ns:SyncProfButtons()
     end
 end
 
+-- The click areas sit on UIParent by coordinates: when the phone grows or moves
+-- (open / peek grows it upward, animation, drag, resize) the icons move and the
+-- areas must follow, or they stay over the chat's last messages (taking their
+-- mouse: profession tooltip, clicks cast the profession). Coalesced to the next
+-- frame, when the new positions are laid out (user 2026-12-18).
+function ns:QueueProfSync()
+    if ns.profSyncQueued then return end
+    ns.profSyncQueued = true
+    local function go() ns.profSyncQueued = false; ns:SyncProfButtons() end
+    if C_Timer and C_Timer.After then C_Timer.After(0, go) else go() end
+end
+
 -- Level state of a profession, against the real cap (300 on Forever; ranks
 -- Apprentice 75 / Journeyman 150 / Expert 225 / Artisan 300):
 --   "max"   = 300/300 (green)
@@ -2798,7 +2810,7 @@ local function Drag(f, onClick)
         self.dragged = true
         if not settings.locked then phone:StartMoving() end
     end)
-    f:SetScript("OnDragStop", function() phone:StopMovingOrSizing(); SavePoint(); ns:FitProfessions() end)
+    f:SetScript("OnDragStop", function() phone:StopMovingOrSizing(); SavePoint(); ns:FitProfessions(); ns:QueueProfSync() end)
     if onClick then
         f:SetScript("OnMouseDown", function(self) self.dragged = false end)
         f:SetScript("OnMouseUp", function(self, button)
@@ -3212,7 +3224,7 @@ local function Build()
         s = Sizer(c, CORNER, CORNER)
         s:SetPoint(c)
     end
-    phone:SetScript("OnSizeChanged", function() Later() end)
+    phone:SetScript("OnSizeChanged", function() Later(); ns:QueueProfSync() end)
     phone:SetScript("OnShow", function() Later() end)
 
     -- Typing (Enter) while minimized / hidden opens the phone.
