@@ -4,6 +4,17 @@
 local ADDON, ns = ...
 
 ns.NOTES = {
+    { v = "0.9.1",
+      en = {
+        "**Options in tabs:** the settings page is grouped by subject instead of one long page; the open tab is kept when you change the language.",
+        "**\"[Show message]\" works:** on a message the game hid as maybe inappropriate, clicking it now shows the real text in the phone.",
+        "**Open chat no longer under the professions:** when the phone opened or grew, the professions' click areas stayed over the last messages (their tooltip showed and a click opened the profession). They now follow the icons when the phone grows, moves or is resized.",
+      },
+      pt = {
+        "**Opções em abas:** a página de configurações fica agrupada por assunto, em vez de uma página longa; a aba aberta continua ao trocar o idioma.",
+        "Correção: **\"[Mostrar mensagem]\" funciona:** numa mensagem que o jogo escondeu como talvez inadequada, clicar agora mostra o texto real no telefone.",
+        "Correção: **conversa aberta não fica mais sob as profissões:** quando o telefone abria ou crescia, as áreas de clique das profissões ficavam sobre as últimas mensagens (mostravam o tooltip e um clique abria a profissão). Agora acompanham os ícones quando o telefone cresce, move ou muda de tamanho.",
+      } },
     { v = "0.9.0",
       en = {
         "**Loot rolls, one card per item:** the item with its icon, then who won it (\"You won!\" in gold when it was you), your own roll on its own line, and everyone else's rolls in a softer colour. Items you rolled **Need** on get an orange card.",
