@@ -4,6 +4,19 @@
 local ADDON, ns = ...
 
 ns.NOTES = {
+    { v = "0.10.0",
+      en = {
+        "**Console chat:** what the game or an addon writes straight into the chat window (`/run print(...)`, `/dump`, addon messages, the Auction House) goes to a \"Console\" chat. Right after a slash command you type, the phone opens it.",
+        "**\"Whispers\" folder:** every private chat in one row, its icon ringed in whisper pink (unread count, newest message); click to see them, \"Back\" to return. Option in Options.",
+        "**Whispers you send come first:** that chat goes to the top and lights up for 2 minutes.",
+        "**No Auction House chat of its own:** its lines (sold, won, outbid, Trader's prices) are in Console, without a badge or pill.",
+      },
+      pt = {
+        "**Conversa Console:** o que o jogo ou um addon escreve direto na janela de chat (`/run print(...)`, `/dump`, mensagens de addons, a Casa de Leilões) vai para a conversa \"Console\". Logo depois de um comando com barra que você digita, o telefone a abre.",
+        "**Pasta \"Sussurros\":** todas as conversas privadas numa linha, com o ícone num anel rosa de sussurro (não lidas, mensagem mais nova); clique para vê-las, \"Voltar\" para sair. Opção nas Opções.",
+        "**Sussurros que você manda vêm primeiro:** a conversa sobe para o topo e fica destacada por 2 minutos.",
+        "**Sem conversa própria da Casa de Leilões:** as mensagens (vendido, ganho, lance superado, preços do Trader) ficam no Console, sem selo nem pílula.",
+      } },
     { v = "0.9.1",
       en = {
         "**Options in tabs:** the settings page is grouped by subject instead of one long page; the open tab is kept when you change the language.",
