@@ -1388,6 +1388,20 @@ local function Row(i)
     r.hot = Tex(r, "BACKGROUND", COL.accent, 0.18, 1)
     r.hot:SetAllPoints()
     r.hot:Hide()
+    -- the "Whispers" folder row: a border in the whisper color (pink)
+    r.edge = {}
+    local wc = TYPE_COL.WHISPER
+    for k, pt in ipairs({ -- top, bottom, left, right (1 px inside the row)
+        { "TOPLEFT", 1, -1, "TOPRIGHT", -1, -1 }, { "BOTTOMLEFT", 1, 1, "BOTTOMRIGHT", -1, 1 },
+        { "TOPLEFT", 1, -1, "BOTTOMLEFT", 1, 1 }, { "TOPRIGHT", -1, -1, "BOTTOMRIGHT", -1, 1 } }) do
+        local e = r:CreateTexture(nil, "ARTWORK", nil, 2)
+        e:SetColorTexture(wc[1], wc[2], wc[3], 0.9)
+        e:SetPoint(pt[1], pt[2], pt[3])
+        e:SetPoint(pt[4], pt[5], pt[6])
+        if k <= 2 then e:SetHeight(1) else e:SetWidth(1) end
+        e:Hide()
+        r.edge[k] = e
+    end
     local hl = r:CreateTexture(nil, "HIGHLIGHT")
     hl:SetAllPoints()
     hl:SetColorTexture(1, 1, 1, 0.05)
@@ -1662,6 +1676,7 @@ RenderList = function()
         r.sel:SetShown(openKey == c.key)
         r.selBar:SetShown(openKey == c.key)
         r.hot:SetShown(not q and (c.hot or ns.Hot(c)) and openKey ~= c.key)
+        for _, e in ipairs(r.edge) do e:SetShown(c.kind == "wfolder") end
         local rc = (c.kind == "whisper" and ClassColor(c.cls)) or COL.ring
         r.ring:SetColorTexture(rc[1], rc[2], rc[3], 0.9)
         if n > 0 then
