@@ -128,11 +128,11 @@ function R:Classify(event, text, sender, _, chanName, _, _, _, chanIndex, chanBa
         return { key = "c:" .. base:lower(), kind = "channel", name = base, chan = tonumber(chanIndex), msg = msg }
     end
 
-    -- Auction House messages (won, sold, expired, outbid...): their own conversation (option showAuction)
+    -- Auction House messages (won, sold, expired, outbid...): the Console chat (no chat of their own)
     if t == "SYSTEM" and ns.Auction and ns.Auction:Matches(text) then
         if ns.Auction.Dup(text) then return nil end   -- already shown from the AH event
         msg.info = true
-        return { key = "auction", kind = "auction", msg = msg }
+        return { key = "console", kind = "console", msg = msg }
     end
 
     -- profession / skill ups: their own conversation (option showSkills)

@@ -104,7 +104,7 @@ local KIND_ICON = {
     party = "Interface\\Icons\\Ability_Warrior_RallyingCry", raid = "Interface\\Icons\\Ability_Warrior_BattleShout",
     instance = "Interface\\Icons\\INV_Misc_Key_03", ["local"] = "Interface\\Icons\\INV_Misc_GroupNeedMore",
     channel = "Interface\\Icons\\INV_Letter_15", system = "Interface\\Icons\\INV_Misc_Gear_01",
-    archive = "Interface\\Icons\\INV_Box_01", back = "Interface\\Icons\\Spell_ChargeNegative",
+    archive = "Interface\\Icons\\INV_Box_01", wfolder = "Interface\\Icons\\INV_Letter_02", back = "Interface\\Icons\\Spell_ChargeNegative",
     npc = "Interface\\Icons\\Ability_Hunter_BeastCall", combat = "Interface\\Icons\\Ability_DualWield",
     rolls = "Interface\\Buttons\\UI-GroupLoot-Dice-Up",
     skills = "Interface\\Icons\\Trade_Engineering",
@@ -246,6 +246,7 @@ ns.NameColor = NameColor
 
 local function Title(c)
     if c.kind == "archive" then return L.ARCHIVED_N:format(c.n or 0) end
+    if c.kind == "wfolder" then return L.WHISPERS_N:format(c.n or 0) end
     if c.kind == "back" then return L.BACK end
     if c.kind == "whisper" or c.kind == "bn" or c.kind == "channel" then return c.name or "?" end
     return L["K_" .. c.kind]
@@ -650,7 +651,7 @@ end
 local function OneLine(s) return ((s or ""):gsub("[\r\n]+", " ")) end
 
 -- Message text with its tag ([!], [AFK]...).
-local LETTER_KINDS = { addon = true, auction = true, system = true, npc = true, rolls = true, skills = true }
+local LETTER_KINDS = { addon = true, auction = true, console = true, system = true, npc = true, rolls = true, skills = true }
 local function Body(m, kind)
     local s = m.text or ""
     if not (issecretvalue and issecretvalue(s)) then
@@ -1444,8 +1445,8 @@ local function Row(i)
     line:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", 0, 0)
     r:SetScript("OnClick", function(self, btn)
         local c = self.conv
-        if c.kind == "archive" or c.kind == "back" then
-            ns.listMode = c.kind == "archive" and "archived" or "main"
+        if c.kind == "archive" or c.kind == "back" or c.kind == "wfolder" then
+            ns.listMode = (c.kind == "archive" and "archived") or (c.kind == "wfolder" and "whispers") or "main"
             listScroll:SetVerticalScroll(0)
             RenderList()
             return
@@ -1490,6 +1491,26 @@ end
 function ns.Hot(c)
     return (c.kind == "whisper" or c.kind == "bn") and (c.sentAt or 0) > 0 and time() - c.sentAt < ns.HOT_SECS
 end
+-- The "Whispers" folder (option whisperFolder): the private chats of the main
+-- list (not pinned) become one row, where the first of them was.
+function ns.FoldWhispers(list)
+    local fold = { key = "@whispers", kind = "wfolder", msgs = {}, unread = 0, n = 0 }
+    local out, at = {}, nil
+    for _, c in ipairs(list) do
+        if (c.kind == "whisper" or c.kind == "bn") and not c.pinned then
+            fold.n = fold.n + 1
+            if not c.muted then fold.unread = fold.unread + (c.unread or 0) end
+            if ns.Hot(c) then fold.hot = true end
+            if not fold.top or (c.last or 0) > (fold.top.last or 0) then fold.top = c end
+            if not at then at = #out + 1; out[at] = fold end
+        else
+            out[#out + 1] = c
+        end
+    end
+    if fold.n == 0 then return end
+    for i = #list, 1, -1 do list[i] = nil end
+    for i, c in ipairs(out) do list[i] = c end
+end
 function ns.SentFirst(list)
     local sent, rest = {}, {}
     for _, c in ipairs(list) do
@@ -1498,6 +1519,7 @@ function ns.SentFirst(list)
     if #sent == 0 then return end
     table.sort(sent, function(a, b) return (a.sentAt or 0) > (b.sentAt or 0) end)
     for i = #list, 1, -1 do list[i] = nil end
+    if rest[1] and rest[1].kind == "back" then list[1] = table.remove(rest, 1) end   -- "Back" stays first
     for _, c in ipairs(sent) do list[#list + 1] = c end
     for _, c in ipairs(rest) do list[#list + 1] = c end
 end
@@ -1507,8 +1529,10 @@ RenderList = function()
     local col = settings.listCollapsed
     local list = {}
     local arch = { key = "@archive", kind = "archive", msgs = {}, unread = 0, n = 0 }
-    local inArchive = ns.listMode == "archived"
     local q = ns.query
+    if ns.listMode == "whispers" and settings.whisperFolder == false then ns.listMode = "main" end
+    local inW = ns.listMode == "whispers" and not q
+    local inArchive = ns.listMode == "archived" or inW
     if q then
         -- search: every chat whose name matches or that has matching messages
         local found = {}
@@ -1535,7 +1559,9 @@ RenderList = function()
     for _, c in ipairs(q and {} or Store:List(TopKeys(), HiddenKinds())) do
         if not (c.kind == "channel" and ns:ChannelHidden(c.name)) then
             local a = Archived(c)
-            if inArchive then
+            if inW then
+                if not a and (c.kind == "whisper" or c.kind == "bn") then list[#list + 1] = c end
+            elseif inArchive then
                 if a then list[#list + 1] = c end
             elseif a then
                 arch.n = arch.n + 1
@@ -1570,7 +1596,8 @@ RenderList = function()
             end
         end
     end
-    if not inArchive then ns.SentFirst(list) end
+    if not inArchive or inW then ns.SentFirst(list) end
+    if not inArchive and settings.whisperFolder ~= false then ns.FoldWhispers(list) end
     if inArchive then
         -- (only the archived chats)
     elseif arch.n > 0 then
@@ -1619,21 +1646,22 @@ RenderList = function()
         r.name:SetText(Title(c))
         local cc = NameColor(c)
         r.name:SetTextColor(cc[1], cc[2], cc[3])
-        local m = c.msgs[#c.msgs]
+        local src = c.kind == "wfolder" and c.top or c   -- the folder shows its newest chat's last line
+        local m = src.msgs[#src.msgs]
         if q then m = c.hitMsg end
         local quiet = not q and (Quiet(c) or c.kind == "combat" or c.kind == "archive" or c.kind == "back")
         if quiet then m = nil end
         r.time:SetText(m and ListTime(m.t) or "")
         local special = (c.kind == "combat" and ns.Combat:Preview()) or (c.kind == "archive" and L.ARCHIVED_SUB)
             or (c.kind == "back" and "")
-        r.prev:SetText(m and ((q and c.hits and c.hits > 1) and ("(" .. c.hits .. ") ") or "") .. Preview(c, m)
+        r.prev:SetText(m and ((q and c.hits and c.hits > 1) and ("(" .. c.hits .. ") ") or "") .. Preview(src, m)
             or special or (q and L.SEARCH_NAME) or (quiet and L.QUIET or L.NO_MSGS))
-        local pc = TypeColor(m, c) or COL.sub
+        local pc = TypeColor(m, src) or COL.sub
         r.prev:SetTextColor(pc[1], pc[2], pc[3])
-        local n = (c.kind == "archive" and c.unread) or (quiet and 0) or (c.muted and (c.unseen or 0) or (c.unread or 0))
+        local n = ((c.kind == "archive" or c.kind == "wfolder") and c.unread) or (quiet and 0) or (c.muted and (c.unseen or 0) or (c.unread or 0))
         r.sel:SetShown(openKey == c.key)
         r.selBar:SetShown(openKey == c.key)
-        r.hot:SetShown(not q and ns.Hot(c) and openKey ~= c.key)
+        r.hot:SetShown(not q and (c.hot or ns.Hot(c)) and openKey ~= c.key)
         local rc = (c.kind == "whisper" and ClassColor(c.cls)) or COL.ring
         r.ring:SetColorTexture(rc[1], rc[2], rc[3], 0.9)
         if n > 0 then
@@ -2234,10 +2262,6 @@ function ns:MiniCounts()
     local sk = convs.skills
     if sk and not sk.muted and (sk.unread or 0) > 0 then
         out[#out + 1] = { id = "skills", label = L.K_skills, ev = "SKILL", n = sk.unread, key = "skills" }
-    end
-    local ah = convs.auction
-    if ah and not ah.muted and (ah.unread or 0) > 0 then
-        out[#out + 1] = { id = "auction", label = L.K_auction, ev = "SYSTEM", n = ah.unread, key = "auction" }
     end
     local co = convs.console
     if co and settings.showConsole ~= false and not co.muted and (co.unread or 0) > 0 then

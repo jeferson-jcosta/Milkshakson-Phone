@@ -30,7 +30,7 @@ end
 -- one line into the conversation
 function C:Add(text)
     if type(text) ~= "string" or text == "" or not ns.Store then return false end
-    if ns.Auction and ns.Auction:Matches(text) then return false end   -- the AH chat has it
+    if ns.Auction and ns.Auction:Matches(text) then return ns.Auction:Add(text) end   -- (once: AH event + its line)
     ns.Store:Ensure(KEY, "console")
     local open = ns.IsOpen and ns:IsOpen(KEY)
     ns.Store:Add({ key = KEY, kind = "console", msg = { t = time(), text = text, info = true, ev = "SYSTEM" } }, open)

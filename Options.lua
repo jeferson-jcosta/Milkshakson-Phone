@@ -60,7 +60,6 @@ function ns:BuildOptions(db)
         function(v) db.showMoney = v; if ns.UpdateProfessions then ns:UpdateProfessions() end end)
     UI:Check(p, L.CFG_PROFLEVELS, L.CFG_PROFLEVELS_TIP, function() return db.showProfLevels end,
         function(v) db.showProfLevels = v; if ns.UpdateProfessions then ns:UpdateProfessions() end end)
-    UI:Check(p, L.CFG_AUCTION, L.CFG_AUCTION_TIP, function() return db.showAuction end, function(v) db.showAuction = v; R() end)
     UI:Check(p, L.CFG_CONSOLE, L.CFG_CONSOLE_TIP, function() return db.showConsole end, function(v) db.showConsole = v; R() end)
     UI:Buttons(p, {
         { L.CFG_ROLLS_DIAG, function() SlashCmdList.MILKSHAKSONPHONE("rolls") end },
@@ -70,6 +69,7 @@ function ns:BuildOptions(db)
     UI:Check(p, L.CFG_COLORS, L.CFG_COLORS_TIP, function() return db.typeColors end, function(v) db.typeColors = v; if ns.Redraw then ns:Redraw() end end)
     p.y = p.y - 8
     UI:Check(p, L.CFG_RESETPARTY, nil, function() return db.resetParty end, function(v) db.resetParty = v end)
+    UI:Check(p, L.CFG_WFOLDER, L.CFG_WFOLDER_TIP, function() return db.whisperFolder end, function(v) db.whisperFolder = v; if not v then ns.listMode = "main" end; R() end)
     UI:Slider(p, L.CFG_STALE, 0, 24, 1, "%d h", function() return db.staleHours end,
         function(v) db.staleHours = math.floor(v + 0.5); R() end, L.CFG_STALE_TIP)
     UI:Slider(p, L.CFG_ARCHIVE, 0, 30, 1, "%d", function() return db.archiveDays end,

@@ -1,5 +1,6 @@
--- Auction House chat: your purchases, sales, auctions created / expired /
--- cancelled and outbids, in one conversation (key "auction"). From the game
+-- Auction House lines: your purchases, sales, auctions created / expired /
+-- cancelled and outbids, in the Console chat (key "console"; the Auction House
+-- chat of its own is gone, user 2026-12-23). From the game
 -- alone: the AH notification events (the game prints them with
 -- ChatFrameUtil.AddSystemMessage, which no chat event carries) and the
 -- system messages built from ERR_AUCTION_* strings. Other addons (e.g.
@@ -8,7 +9,7 @@ local _, ns = ...
 local A = {}
 ns.Auction = A
 
-local KEY = "auction"
+local KEY = "console"
 local DEDUPE = 5            -- the same text twice within this many seconds = once
 A.KEY = KEY
 A.EVENTS = { "AUCTION_HOUSE_SHOW_NOTIFICATION", "AUCTION_HOUSE_SHOW_FORMATTED_NOTIFICATION",
@@ -23,7 +24,7 @@ local function Dup(text)
 end
 A.Dup = Dup
 
-local function On() return not (ns.settings and ns.settings.showAuction == false) end
+local function On() return not (ns.settings and ns.settings.showConsole == false) end
 
 -- Game strings that are AH messages (any client language).
 local NAMES = { "ERR_AUCTION_WON_S", "ERR_AUCTION_SOLD_S", "ERR_AUCTION_EXPIRED_S", "ERR_AUCTION_OUTBID_S",
@@ -52,8 +53,8 @@ end
 function A:Add(text)
     if type(text) ~= "string" or text == "" or not On() or not ns.Store then return false end
     if Dup(text) then return false end
-    ns.Store:Ensure(KEY, KEY)
-    ns.Store:Add({ key = KEY, kind = KEY, msg = { t = time(), text = text, info = true, ev = "SYSTEM" } },
+    ns.Store:Ensure(KEY, "console")
+    ns.Store:Add({ key = KEY, kind = "console", msg = { t = time(), text = text, info = true, ev = "SYSTEM" } },
         ns.IsOpen and ns:IsOpen(KEY))
     return true
 end

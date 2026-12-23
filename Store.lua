@@ -25,12 +25,12 @@ S.DEFAULTS = {
     showRolls = true,     -- Rolls chat: Need / Greed / Pass per item and the winner
     rollsInGroup = true,  -- the same, one line per item, in the party / raid chat
     showSkills = true,    -- Professions chat: skill ups (else they go to System)
-    showAuction = true,
     showConsole = true,
     showMoney = true,     -- top bar: my money, before the professions
     showProfLevels = true, -- top bar: professions with their levels
     theme = "auto",       -- colors: auto (your faction) / alliance / horde / messenger (green)   -- Auction House chat: purchases, sales, expired, outbid (else System)
     archiveDays = 3,
+    whisperFolder = true, -- private chats in one "Whispers" row
     staleHours = 2,       -- private chats with nothing new for this many hours go after the channels (0 = off)      -- private chats with nothing new for this many days go to Archived (0 = never)
     resetParty = true,    -- joining a new group clears the group chat     -- Combat chat: biggest hit per spell + the game's combat log
     hoverExpand = true,
@@ -65,6 +65,7 @@ function S:Init()
     local c = MilkshaksonPhoneCharDB
     c.v = 1
     c.convs = c.convs or {}
+    c.convs.auction = nil   -- (the Auction House chat is gone: its lines are in Console)
     c.dmg = nil -- (old combat summary: the combat log can't be read on Forever)
     db.clSamples, db.clMode = nil, nil
     if ns.perf then ns.perf:Attach(db) end
