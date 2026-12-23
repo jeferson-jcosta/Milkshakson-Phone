@@ -11,7 +11,7 @@
 - **Replaces the game's chat** (option): Enter types to the open chat.
 
 ## ⭐ Special chats
-- **Loot rolls** (who chose Need / Greed / Pass and who won), **Professions** (skill ups), **Auction House** (sold, won, outbid), **Combat** and a quiet **System** chat.
+- **Loot rolls** (who chose Need / Greed / Pass and who won), **Professions** (skill ups), **Auction House** (sold, won, outbid), **Combat**, **Console** (output of `/run`, `print` and addon messages) and a quiet **System** chat.
 
 ## 👀 Always in view
 - **Your gold** in the title bar with the coin icons, like the bags.
@@ -51,7 +51,7 @@ CurseForge app, or download the zip from [Releases](../../releases) and extract 
 - **Substitui o chat do jogo** (opção): Enter escreve na conversa aberta.
 
 ### ⭐ Conversas especiais
-- **Rolagens de loot** (quem deu Need / Greed / Passar e quem ganhou), **Profissões** (skill subindo), **Casa de Leilões** (vendido, ganho, superado), **Combate** e um chat de **Sistema** quieto.
+- **Rolagens de loot** (quem deu Need / Greed / Passar e quem ganhou), **Profissões** (skill subindo), **Casa de Leilões** (vendido, ganho, superado), **Combate**, **Console** (saída de `/run`, `print` e mensagens de addons) e um chat de **Sistema** quieto.
 
 ### 👀 Sempre à vista
 - **Seu ouro** na barra de título com os ícones de moedas, como na bolsa.

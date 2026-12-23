@@ -26,6 +26,7 @@ S.DEFAULTS = {
     rollsInGroup = true,  -- the same, one line per item, in the party / raid chat
     showSkills = true,    -- Professions chat: skill ups (else they go to System)
     showAuction = true,
+    showConsole = true,
     showMoney = true,     -- top bar: my money, before the professions
     showProfLevels = true, -- top bar: professions with their levels
     theme = "auto",       -- colors: auto (your faction) / alliance / horde / messenger (green)   -- Auction House chat: purchases, sales, expired, outbid (else System)

@@ -61,6 +61,7 @@ function ns:BuildOptions(db)
     UI:Check(p, L.CFG_PROFLEVELS, L.CFG_PROFLEVELS_TIP, function() return db.showProfLevels end,
         function(v) db.showProfLevels = v; if ns.UpdateProfessions then ns:UpdateProfessions() end end)
     UI:Check(p, L.CFG_AUCTION, L.CFG_AUCTION_TIP, function() return db.showAuction end, function(v) db.showAuction = v; R() end)
+    UI:Check(p, L.CFG_CONSOLE, L.CFG_CONSOLE_TIP, function() return db.showConsole end, function(v) db.showConsole = v; R() end)
     UI:Buttons(p, {
         { L.CFG_ROLLS_DIAG, function() SlashCmdList.MILKSHAKSONPHONE("rolls") end },
         { L.CFG_PERF, function() SlashCmdList.MILKSHAKSONPHONE("perf") end, L.CFG_PERF_TIP },

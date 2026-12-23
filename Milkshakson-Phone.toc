@@ -27,6 +27,7 @@ Rolls.lua
 Auction.lua
 Trainers.lua
 Phone.lua
+Console.lua
 Options.lua
 About.lua
 Notes.lua

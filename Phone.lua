@@ -93,7 +93,7 @@ local function TypeColor(m, c)
     local info = ChatTypeInfo and ChatTypeInfo[ev]
     if info and info.r then return { info.r, info.g, info.b } end
     if TYPE_COL[ev] then return TYPE_COL[ev] end
-    if c and (c.kind == "system" or c.kind == "addon") then return TYPE_COL.SYSTEM end
+    if c and (c.kind == "system" or c.kind == "addon" or c.kind == "console") then return TYPE_COL.SYSTEM end
 end
 ns.TypeColor = TypeColor
 
@@ -626,7 +626,7 @@ local function Sub(c)
     elseif c.kind == "bn" then s = L.SUB_BN
     elseif c.kind == "channel" then s = c.chan and L.SUB_CHANNEL:format(c.chan) or L.SUB_GROUP
     elseif c.kind == "system" or c.kind == "npc" or c.kind == "addon" or c.kind == "rolls"
-        or c.kind == "auction" or c.kind == "skills" then s = L.SUB_READONLY
+        or c.kind == "auction" or c.kind == "skills" or c.kind == "console" then s = L.SUB_READONLY
     else s = L.SUB_GROUP end
     if c.muted then s = s .. "  -  " .. L.MUTED end
     return s
@@ -2209,6 +2209,10 @@ function ns:MiniCounts()
     if ah and not ah.muted and (ah.unread or 0) > 0 then
         out[#out + 1] = { id = "auction", label = L.K_auction, ev = "SYSTEM", n = ah.unread, key = "auction" }
     end
+    local co = convs.console
+    if co and settings.showConsole ~= false and not co.muted and (co.unread or 0) > 0 then
+        out[#out + 1] = { id = "console", label = L.K_console, ev = "SYSTEM", n = co.unread, key = "console" }
+    end
     return out
 end
 
@@ -2525,6 +2529,8 @@ end
 function ns:IsOpen(key)
     return phone and phone:IsShown() and (not settings.min or ns.peek) and openKey == key
 end
+-- the phone on screen and not minimized
+function ns:IsUp() return phone and phone:IsShown() and not settings.min and true or false end
 
 -- Drawer button: the game's arrow icons (back = collapse, forward = expand);
 -- older art (spellbook page arrows) when this client has no such atlas.

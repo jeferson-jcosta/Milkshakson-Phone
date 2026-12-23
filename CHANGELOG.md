@@ -1,5 +1,8 @@
 # Changelog - Milkshakson - Phone
 
+## Unreleased
+- **Console chat:** what the game or an addon writes straight into the chat window (`/run print(...)`, `/dump`, addon messages) went nowhere while the phone replaced the chat. It now goes to a "Console" chat (badge, and a pill while minimized); right after a slash command typed in the phone, the phone shows it. Option "Console chat" (on).
+
 ## 0.9.1
 - **Options in tabs:** the settings page is grouped in tabs (one subject per tab) instead of one long page; the open tab is kept when you change the language (shared MilkshaksonUI v16).
 - **"[Show message]" works:** on a message the game hid as maybe inappropriate, clicking "[Show message]" now shows the real text in the phone (before, only the game's hidden chat got it).
