@@ -1383,6 +1383,10 @@ local function Row(i)
     r.selBar:SetPoint("TOPLEFT", 0, -6)
     r.selBar:SetPoint("BOTTOMLEFT", 0, 6)
     r.selBar:Hide()
+    -- a whisper you just sent: the row lit in the theme's accent for a while
+    r.hot = Tex(r, "BACKGROUND", COL.accent, 0.18, 1)
+    r.hot:SetAllPoints()
+    r.hot:Hide()
     local hl = r:CreateTexture(nil, "HIGHLIGHT")
     hl:SetAllPoints()
     hl:SetColorTexture(1, 1, 1, 0.05)
@@ -1474,6 +1478,30 @@ end
 ns.Archived = Archived
 ns.listMode = "main"
 
+-- Whispers you sent: that chat goes to the top of the list (newest sent first)
+-- while the talk is fresh (settings.staleHours), and its row is lit for
+-- ns.HOT_SECS after each message you send.
+ns.HOT_SECS = 120
+function ns.Sent(c)
+    local hours = tonumber(settings.staleHours) or 2
+    if hours <= 0 then hours = 2 end
+    return (c.kind == "whisper" or c.kind == "bn") and (c.sentAt or 0) > 0 and time() - c.sentAt <= hours * 3600
+end
+function ns.Hot(c)
+    return (c.kind == "whisper" or c.kind == "bn") and (c.sentAt or 0) > 0 and time() - c.sentAt < ns.HOT_SECS
+end
+function ns.SentFirst(list)
+    local sent, rest = {}, {}
+    for _, c in ipairs(list) do
+        if ns.Sent(c) and not c.pinned then sent[#sent + 1] = c else rest[#rest + 1] = c end
+    end
+    if #sent == 0 then return end
+    table.sort(sent, function(a, b) return (a.sentAt or 0) > (b.sentAt or 0) end)
+    for i = #list, 1, -1 do list[i] = nil end
+    for _, c in ipairs(sent) do list[#list + 1] = c end
+    for _, c in ipairs(rest) do list[#list + 1] = c end
+end
+
 RenderList = function()
     FitWidth(listScroll, listContent, ListW())
     local col = settings.listCollapsed
@@ -1542,6 +1570,7 @@ RenderList = function()
             end
         end
     end
+    if not inArchive then ns.SentFirst(list) end
     if inArchive then
         -- (only the archived chats)
     elseif arch.n > 0 then
@@ -1604,6 +1633,7 @@ RenderList = function()
         local n = (c.kind == "archive" and c.unread) or (quiet and 0) or (c.muted and (c.unseen or 0) or (c.unread or 0))
         r.sel:SetShown(openKey == c.key)
         r.selBar:SetShown(openKey == c.key)
+        r.hot:SetShown(not q and ns.Hot(c) and openKey ~= c.key)
         local rc = (c.kind == "whisper" and ClassColor(c.cls)) or COL.ring
         r.ring:SetColorTexture(rc[1], rc[2], rc[3], 0.9)
         if n > 0 then
@@ -3348,6 +3378,14 @@ function ns.OnChat(_, event, ...)
     local old = Store:Get(r.key)
     if old and old.archived ~= nil and not (r.msg and r.msg.out) then old.archived = nil end -- a new message brings it back
     Safe(Store.Add, Store, r, ns:IsOpen(r.key))
+    if r.msg and r.msg.out and (r.kind == "whisper" or r.kind == "bn") then
+        local c = Store:Get(r.key)
+        if c then
+            c.sentAt = r.msg.t or time()
+            -- the light goes off after a while: redraw then
+            if C_Timer and C_Timer.After then C_Timer.After(ns.HOT_SECS + 1, function() ns:Refresh() end) end
+        end
+    end
 end
 -- (timed per event: /ph perf)
 chat:SetScript("OnEvent", function(self, event, ...) return ns.Timed(event, ns.OnChat, self, event, ...) end)

@@ -1,6 +1,7 @@
 # Changelog - Milkshakson - Phone
 
 ## Unreleased
+- **Whispers you send come first:** when you whisper someone, that chat goes to the top of the list (above groups and channels, newest first) while the talk is fresh, and its row lights up in the theme color for 2 minutes.
 - **Console chat:** what the game or an addon writes straight into the chat window (`/run print(...)`, `/dump`, addon messages) went nowhere while the phone replaced the chat. It now goes to a "Console" chat (badge, and a pill while minimized); right after a slash command typed in the phone, the phone shows it. Option "Console chat" (on).
 
 ## 0.9.1
