@@ -1,5 +1,8 @@
 # Changelog - Milkshakson - Phone
 
+## Unreleased
+- **Fix: Lua error when opening a trainer inside a dungeon** ("attempt to index local 'l2' (a secret string value)"): when the game hides the NPC's name or title, the phone no longer tries to read it.
+
 ## 0.10.0
 - **"Whispers" folder:** every private chat in one row of the list, its round icon ringed in the whisper pink (unread count, newest message, lit when you just whispered); click it to see them, "Back" to return. Pinned chats stay in the list. Option "Private chats in one \"Whispers\" folder" (on).
 - **No Auction House chat:** its lines (sold, won, outbid, Trader's prices) are in the Console chat now, without a badge or pill of their own.

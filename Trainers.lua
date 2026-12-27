@@ -6,11 +6,20 @@ local _, ns = ...
 local T = {}
 ns.Trainers = T
 
+-- The game can hide texts and names (secret values, e.g. inside a dungeon): reading
+-- or comparing them is a Lua error, so they count as "not known".
+local function Plain(v)
+    if issecretvalue and issecretvalue(v) then return nil end
+    return v
+end
+
 local function Call(f, ...)
     if type(f) ~= "function" then return nil end
     local r = { pcall(f, ...) }
     if not r[1] then return nil end
-    return unpack(r, 2, table.maxn and table.maxn(r) or #r)
+    local n = table.maxn and table.maxn(r) or #r
+    for i = 2, n do r[i] = Plain(r[i]) end
+    return unpack(r, 2, n)
 end
 
 local function DB()
@@ -31,6 +40,7 @@ local function Where()
         local pos = Call(C_Map.GetPlayerMapPosition, map, "player")
         if pos and pos.GetXY then
             local ok, px, py = pcall(pos.GetXY, pos)
+            px, py = Plain(px), Plain(py)
             if ok and px and py then x, y = math.floor(px * 1000 + 0.5) / 10, math.floor(py * 1000 + 0.5) / 10 end
         end
     end
@@ -42,7 +52,7 @@ end
 function T:Learn(professions)
     local db = DB()
     if not db then return end
-    local npc = UnitName and UnitName("npc")
+    local npc = Call(UnitName, "npc") -- (hidden by the game: this trainer cannot be remembered)
     if not npc then return end
     local profs, ranks = {}, {}
     local known = {}
@@ -65,7 +75,7 @@ function T:Learn(professions)
     -- nothing from the services: the NPC's title ("Cooking Trainer") names it
     if not next(profs) and C_TooltipInfo and C_TooltipInfo.GetUnit then
         local data = Call(C_TooltipInfo.GetUnit, "npc")
-        local l2 = data and data.lines and data.lines[2] and data.lines[2].leftText
+        local l2 = data and data.lines and data.lines[2] and Plain(data.lines[2].leftText)
         if type(l2) == "string" then
             for p in pairs(known) do if l2:find(p, 1, true) then profs[p] = true end end
         end
