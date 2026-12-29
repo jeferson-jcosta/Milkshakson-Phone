@@ -225,6 +225,7 @@ function S:Go(e)
     if e.id ~= "CHANNEL" and e.id ~= "WHISPER" then Store:Ensure(e.key, e.key) end
     if not Store:Get(e.key) then return false end
     if ns.OpenKey() ~= e.key or Min() then ns:Open(e.key) end
+    S.stay = true -- a chat was asked for: the phone stays open after the command
     return true
 end
 
@@ -280,14 +281,15 @@ function S:Changed(e, user)
     local t = Text(e)
     if not t or t:sub(1, 1) ~= "/" then
         local before = S.prev
-        S.prev, S.back = nil, nil
+        S.prev, S.back, S.ended = nil, nil, before
         S:Hide()
-        if t and before then S:Converted(e, before) end
+        -- (only while typing: Enter is S:Sent, Escape goes nowhere)
+        if t and before and e.HasFocus and e:HasFocus() then S:Converted(e, before) end
         return
     end
     S.prev = t
     if not S.active then
-        S.active = true
+        S.active, S.stay = true, nil
         if Min() and MayOpen() then
             ns:Minimize(false)
             S.opened, S.openedKey = true, ns.OpenKey()
@@ -295,7 +297,7 @@ function S:Changed(e, user)
     end
     if S.back and t:lower() ~= S.backCmd then -- "/g" became "/gi": back to the chat that was open
         local k = S.back
-        S.back = nil
+        S.back, S.stay = nil, nil
         if ns.OpenKey() == S.went and Store:Get(k) and not t:find("%s") then ns:Open(k) end
     end
     local cmd = t:match("^/%S*$")
@@ -322,16 +324,29 @@ end
 -- the command took it to a chat (or its output to the Console).
 function S:End()
     S:Hide()
+    if S.prev then S.ended = S.prev end -- (Enter: the box closes before S:Sent and the text event)
     S.active, S.prev, S.back = nil, nil, nil
     if not S.opened then return end
     S.opened = nil
     local key = S.openedKey
     Later(0, function()
         local e = Box()
-        if S.active or (e and e.HasFocus and e:HasFocus()) or Min() or ns.peek then return end
+        if S.stay or S.active or (e and e.HasFocus and e:HasFocus()) or Min() or ns.peek then return end
         if ns.OpenKey() ~= key then return end
         ns.Safe(ns.Minimize, ns, true)
     end)
+end
+
+-- Enter on a chat command alone ("/g"): its chat, with the box ready to type.
+-- Runs after the game's own Enter, which has already closed the box.
+function S:Sent()
+    local t = S.prev or S.ended
+    S.ended = nil
+    if not (ns.docked and t) then return end
+    local cmd = t:lower():match("^(/%S+)%s*$")
+    local e = cmd and Find(cmd)
+    if not (e and e.key and S:Go(e)) then return end
+    Later(0, function() if ns.OpenKey() == e.key and not Min() then ns.Safe(ns.Compose, ns) end end)
 end
 
 function S:Start()
@@ -339,6 +354,7 @@ function S:Start()
     if S.started or not (e and e.HookScript) then return end
     S.started = true
     e:HookScript("OnTextChanged", function(self, user) ns.Timed("commands", ns.Safe, S.Changed, S, self, user) end)
+    e:HookScript("OnEnterPressed", function() ns.Safe(S.Sent, S) end)
     e:HookScript("OnTabPressed", function(self) ns.Safe(S.Tab, S, self) end)
     e:HookScript("OnEditFocusLost", function() ns.Safe(S.End, S) end)
     e:HookScript("OnHide", function() ns.Safe(S.End, S) end)
