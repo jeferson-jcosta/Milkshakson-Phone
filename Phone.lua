@@ -27,6 +27,7 @@ local COL = {
     ring = { 0.25, 0.35, 0.4 }, rollNeed = { 0.3, 0.15, 0.04 },   -- loot roll card where you rolled Need
 }
 local settings
+ns.COL = COL
 
 -- Themes (settings.theme): auto = your faction, alliance (navy + gold), horde
 -- (dark red + amber), messenger (the original green). The colors are changed in
@@ -1028,9 +1029,38 @@ ns.ApplyReplace = ApplyReplace
 
 function ns:SetReplace(on)
     settings.replaceChat = on and true or false
-    ApplyReplace(settings.replaceChat)
+    ns:SyncReplace(true)
     if settings.replaceChat then settings.shown = true; phone:Show() end
     ns:Layout()
+end
+
+-- In a raid / party (options nativeRaid, nativeParty) the game's own chat is
+-- back on screen and the phone stays minimized; it takes the chat again after.
+function ns:WantReplace()
+    if not settings.replaceChat then return false end
+    if IsInRaid and IsInRaid() then return not settings.nativeRaid end
+    if IsInGroup and IsInGroup() then return not settings.nativeParty end
+    return true
+end
+
+-- now: at once (login / loading screen, option changed by hand). Else, in
+-- combat, it waits for the end of it (PLAYER_REGEN_ENABLED calls this again).
+function ns:SyncReplace(now)
+    local want = ns:WantReplace()
+    if not now then
+        if want == (ns.replacing and true or false) then return end
+        if InCombatLockdown and InCombatLockdown() then return end
+    end
+    local was = ns.native
+    ApplyReplace(want)
+    ns.native = settings.replaceChat and not want or false -- the game's chat because of the group
+    if ns.native and not was then
+        ns.combatMin = nil -- (stays minimized after combat too)
+        if ns.peek or not settings.min then ns:Minimize(true) end
+        ns.holdPeek = nil
+    end
+    ns:Layout()
+    ns:UpdateFeed()
 end
 
 -- The game hid a message from addons (combat / encounter): only a lock icon in the status line.
@@ -1922,6 +1952,26 @@ local function ResetView(key, width)
     for _, x in ipairs(seps) do x:Hide() end
     view.key, view.width, view.y, view.nb, view.nsep, view.lastDay, view.last, view.count, view.first =
         key, width, 8, 0, 0, nil, nil, 0, nil
+    view.prev = nil
+end
+
+-- About to read a chat: its first unread message gets the "New messages" line
+-- above it. The line stays until another chat is opened (or newer ones come).
+function ns:MarkNew(key)
+    local c = Store:Get(key)
+    local n = c and math.min(c.unseen or 0, #c.msgs) or 0
+    local was = ns.newMsg
+    if n > 0 then ns.newMsg = c.msgs[#c.msgs - n + 1]
+    elseif key ~= openKey then ns.newMsg = nil end
+    if ns.newMsg ~= was then view.key = nil end -- drawn again with the line
+end
+
+-- Same person writing again within 3 minutes: one block (no name again, closer).
+function ns.Continues(p, m)
+    if not p or m.info or p.info or p.ev ~= m.ev or IsMine(p) ~= IsMine(m) then return false end
+    if (p.full or p.from) ~= (m.full or m.from) then return false end
+    local dt = (m.t or 0) - (p.t or 0)
+    return dt >= 0 and dt <= 180
 end
 
 local function PlaceMsg(c, m, maxW, group)
@@ -1931,12 +1981,29 @@ local function PlaceMsg(c, m, maxW, group)
         view.nsep = view.nsep + 1
         local x = Sep(view.nsep)
         x.text:SetText(DayLabel(m.t))
+        x.text:SetTextColor(COL.sub[1], COL.sub[2], COL.sub[3])
         x:SetSize(Num(x.text:GetUnboundedStringWidth(), 60) + 18, 18)
         x:ClearAllPoints()
         x:SetPoint("TOP", chatContent, "TOP", 0, -view.y)
         x:Show()
         view.y = view.y + 26
+        view.prev = nil
     end
+    if m == ns.newMsg then
+        view.nsep = view.nsep + 1
+        local x = Sep(view.nsep)
+        x.text:SetText(L.NEW_MSGS)
+        x.text:SetTextColor(COL.accent[1], COL.accent[2], COL.accent[3])
+        x:SetSize(maxW + 18, 18) -- (the whole width: not a day)
+        x:ClearAllPoints()
+        x:SetPoint("TOP", chatContent, "TOP", 0, -view.y)
+        x:Show()
+        view.y = view.y + 24
+        view.prev = nil
+    end
+    local cont = ns.Continues(view.prev, m)
+    if cont then view.y = view.y - 3 end
+    view.prev = m
     view.nb = view.nb + 1
     local b = Bubble(view.nb)
     local tc = TypeColor(m, c)
@@ -1981,7 +2048,7 @@ local function PlaceMsg(c, m, maxW, group)
         local fc = tc or COL.text
         b.text:SetTextColor(fc[1], fc[2], fc[3])
         b.text:SetJustifyH("LEFT")
-        local showName = group and not mine and m.from
+        local showName = group and not mine and m.from and not cont
         local nw = 0
         if showName then
             local nc = ClassColor(m.cls) or COL.accent
@@ -2061,6 +2128,7 @@ local function RenderChat(mode)
         end
         if from and view.count + (#msgs - from + 1) > view.show + PAGE then from = nil end
     end
+    local before = from and view.count or math.huge
     if not from then
         ResetView(c.key, width)
         view.query = q
@@ -2071,10 +2139,46 @@ local function RenderChat(mode)
     for i = from, #msgs do PlaceMsg(c, msgs[i], maxW, group) end
     view.last = msgs[#msgs]
     chatContent:SetHeight(view.y + 4)
-    if stick then ScrollBottom() end
+    if stick then ScrollBottom() elseif mode == nil and view.count > before then
+        ns.below = (ns.below or 0) + view.count - before -- came in while reading older ones
+    end
+    ns:SyncJump()
     return view.count
 end
 ns.View = view
+
+-- Reading older messages: a button at the bottom goes back to the newest,
+-- with how many came in meanwhile.
+function ns:BuildJump(parent)
+    local b = CreateFrame("Button", "MilkshaksonPhoneJump", parent)
+    b:SetFrameLevel(parent:GetFrameLevel() + 22)
+    b:SetSize(120, 20)
+    b:SetPoint("BOTTOM", chatScroll, "BOTTOM", 0, 8)
+    Tex(b, "BACKGROUND", COL.input, 0.95):SetAllPoints()
+    local hl = b:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
+    hl:SetColorTexture(1, 1, 1, 0.1)
+    b.text = Font(b, "GameFontHighlightSmall", COL.accent, "CENTER")
+    b.text:SetPoint("CENTER")
+    b:SetScript("OnClick", function() ScrollBottom(); ns:SyncJump() end)
+    b:Hide()
+    ns.jump = b
+    chatScroll:HookScript("OnVerticalScroll", function() ns:SyncJump() end)
+end
+
+function ns:SyncJump()
+    local b = ns.jump
+    if not b then return end
+    if AtBottom() then
+        ns.below = 0
+        b:Hide()
+        return
+    end
+    local n = ns.below or 0
+    b.text:SetText(n > 0 and L.JUMP_N:format(n) or L.JUMP)
+    b:SetWidth(Num(b.text:GetUnboundedStringWidth(), 100) + 24)
+    b:Show()
+end
 
 -- Scrolled to the top: draw an older page, keeping the same message on screen.
 function ns:More()
@@ -2399,7 +2503,9 @@ function ns:UpdateFeed(noFit)
     local feed = ns.feed
     if not (feed and settings) then return end
     local min = settings.min and not ns.peek
-    local key = min and settings.groupFeed and ns:GroupChatKey() or nil
+    -- (the game's own chat is on screen in the group: no second copy here)
+    local feedOn = settings.groupFeed and not ns.native
+    local key = min and feedOn and ns:GroupChatKey() or nil
     local c = key and Store:Get(key)
     local n = 0
     if c then
@@ -2425,7 +2531,7 @@ function ns:UpdateFeed(noFit)
     -- in combat the game hides group lines from addons: its live lines
     -- (ns.live, display only) take the feed's place while minimized
     local live = ns.live
-    local liveOn = live and rawget(live, "on") and settings.groupFeed and true or false
+    local liveOn = live and rawget(live, "on") and feedOn and true or false
     if liveOn and min then n = 0 end
     for i = n + 1, #feed.lines do feed.lines[i]:Hide() end
     feed.key = key or (liveOn and min and ns:GroupChatKey()) or nil
@@ -2485,6 +2591,7 @@ function ns:Peek(key)
     if not ns.peek then ns.peekPills = ns:MiniCounts() end
     ns.peek = true
     ns.pendingOpen = nil
+    ns:MarkNew(key)
     openKey = key
     Store:Read(key)
     local c = Store:Get(key)
@@ -2497,6 +2604,7 @@ end
 
 local function DoOpen(_, key)
     ns.pendingOpen = nil
+    ns:MarkNew(key)
     openKey = key
     settings.lastOpen = key
     settings.min = false
@@ -2581,6 +2689,7 @@ function ns:Back()
     ns:Refresh()
 end
 
+function ns.OpenKey() return openKey end
 function ns:IsOpen(key)
     return phone and phone:IsShown() and (not settings.min or ns.peek) and openKey == key
 end
@@ -2672,6 +2781,10 @@ function ns:Minimize(v)
     settings.min = v and true or false
     if v then ns.holdPeek = true end -- minimized by hand: no hover-open until the mouse leaves
     ns:Layout()
+    if not v and openKey and phone:IsShown() then -- the open chat is on screen again: read
+        ns:MarkNew(openKey)
+        Store:Read(openKey)
+    end
     UpdatePills()
     if not v then ns:Refresh() end
 end
@@ -3198,6 +3311,7 @@ local function Build()
     chatScroll:SetPoint("BOTTOMRIGHT", -10, 0)   -- room for the scroll bar
     ns.chatScroll = chatScroll
     ns.chatBar = ScrollBar(chatScroll, function() Safe(ns.More, ns) end)
+    ns:BuildJump(chatView)
 
     -- Shown while the game hides messages from addons: a small lock in the
     -- status line (user 2026-12-11: the red banner read as an error).
@@ -3291,8 +3405,9 @@ local function Build()
     -- Typing (Enter) while minimized / hidden opens the phone.
     local e = EditBox()
     if e and e.HookScript then
-        -- Typing (Enter, "/", "r"...) never restores a minimized phone: the box shows
+        -- Typing (Enter, "r"...) never restores a minimized phone: the box shows
         -- over the header while typing and goes away after sending / Escape.
+        -- ("/" does, option slashOpen: Slash.lua)
         local function Typing()
             if not ns.docked then return end
             if not phone:IsShown() then phone:Show() end
@@ -3304,6 +3419,7 @@ local function Build()
             if ns.docked and C_Timer and C_Timer.After then C_Timer.After(0, function() Safe(ns.SyncEditBox, ns) end)
             elseif ns.docked then Safe(ns.SyncEditBox, ns) end
         end)
+        if ns.Slash then ns.Slash:Start() end
     end
     if hooksecurefunc and FCF_OpenTemporaryWindow then
         hooksecurefunc("FCF_OpenTemporaryWindow", function() if ns.replacing then ParkAll() end end)
@@ -3476,7 +3592,7 @@ local function OnEvent(self, event, ...)
         end
         ns.blocked = false
         banner:Hide()
-        if settings.replaceChat then ApplyReplace(true) end
+        if settings.replaceChat then ns:SyncReplace(true) end
         UpdateStatus()
         Later()
         -- the game joins its own channels a moment after loading: join what is missing after that
@@ -3520,6 +3636,7 @@ local function OnEvent(self, event, ...)
         if event == "PLAYER_REGEN_ENABLED" and C_Timer and C_Timer.After then
             C_Timer.After(0.1, function() if profPending then ns:UpdateProfessions() else ns:SyncProfButtons() end end)
         end
+        if event == "PLAYER_REGEN_ENABLED" then ns:SyncReplace() end -- group joined / left in combat
         if event == "PLAYER_REGEN_ENABLED" and ns.combatMin then
             ns.combatMin = nil
             if settings.min and not ns.peek then ns:Minimize(false) end
@@ -3534,6 +3651,7 @@ local function OnEvent(self, event, ...)
             Later()
         end
     elseif event == "GROUP_ROSTER_UPDATE" or event == "GROUP_LEFT" then
+        ns:SyncReplace() -- option: the game's own chat in a raid / party
         -- joined / left a group: the feed comes or goes now (the minimized height with it)
         ns:UpdateFeed()
         Later()

@@ -9,6 +9,8 @@
 - **Bubbles** with class-colored names, time and day separators; links stay clickable; search and copy.
 - Party / raid and guild on top, then **General, Trade, LocalDefense** (joined by itself, never in combat).
 - **Replaces the game's chat** (option): Enter types to the open chat.
+- **"/" suggests commands** (chats, channels, game and addon commands, emotes); `/g` goes to the guild chat, `/2` to that channel.
+- **In a raid / party** (one option each) the phone stays minimized and the game's own chat is on screen.
 
 ## ⭐ Special chats
 - **Loot rolls** (who chose Need / Greed / Pass and who won), **Professions** (skill ups), **Combat**, **Console** (output of `/run`, `print`, addon messages and the Auction House: sold, won, outbid) and a quiet **System** chat.
@@ -49,6 +51,8 @@ CurseForge app, or download the zip from [Releases](../../releases) and extract 
 - **Balões** com nomes na cor da classe, hora e separadores de dia; links clicáveis; busca e copiar.
 - Grupo / raide e guilda no topo, depois **Geral, Comércio, DefesaLocal** (entra sozinho, nunca em combate).
 - **Substitui o chat do jogo** (opção): Enter escreve na conversa aberta.
+- **"/" sugere comandos** (conversas, canais, comandos do jogo e de addons, emotes); `/g` vai para a guilda, `/2` para aquele canal.
+- **Em raide / grupo** (uma opção para cada) o celular fica minimizado e o chat padrão do jogo aparece.
 
 ### ⭐ Conversas especiais
 - **Rolagens de loot** (quem deu Need / Greed / Passar e quem ganhou), **Profissões** (skill subindo), **Combate**, **Console** (saída de `/run`, `print`, mensagens de addons e da Casa de Leilões: vendido, ganho, superado) e um chat de **Sistema** quieto.

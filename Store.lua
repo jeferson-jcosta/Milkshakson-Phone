@@ -37,6 +37,10 @@ S.DEFAULTS = {
     combatMinimize = true,
     escMinimize = true,   -- Esc minimizes the open phone (other windows close as usual)
     onTop = true,         -- open phone over action bars / buffs (minimized: under them)
+    nativeRaid = true,    -- in a raid: the phone minimized, the game's own chat on screen
+    nativeParty = true,   -- the same in a party
+    slashOpen = true,     -- typing "/" opens the minimized phone
+    slashSuggest = true,  -- typing "/": the commands that fit, above the typing box
     groupFeed = true,     -- minimized, in a group: the group chat's last lines (in and out of combat)
     idleMinutes = 5,      -- minimize when not used for this many minutes (0 = off) -- minimize when combat starts, restore when it ends
     animate = true,       -- smooth minimize / restore
