@@ -1,5 +1,9 @@
 # Changelog - Milkshakson - Phone
 
+## Unreleased
+- **Whispering goes to that private chat:** when you start a whisper (`/w`, `/r`, the player menu, the friends list) or send one, the phone shows that player's chat, also for someone you never talked to. Whispers sent by addons don't open it.
+- **Fix: typing box see-through:** typing with the phone minimized showed the professions behind the text; the box now has a solid background.
+
 ## 0.11.0
 - **"/" suggests commands:** typing "/" opens the phone and lists what fits above the typing box: chats, your channels by number, commands of the game and of your addons, emotes (from the 2nd letter). Tab / Shift+Tab or a click picks one, Enter runs it. Protected commands (/cast, /target...) work as always but are not listed. After the command the phone minimizes again if "/" was what opened it. Options "Typing "/": suggest commands" and "Typing "/" opens the minimized phone" (on).
 - **"/g" goes to the guild chat:** a chat command (/g, /p, /s, /2...) shows that chat as you type it, and Enter on the command alone leaves the typing box ready there (not in a guild / party / raid: it says so); "/w Name" and "/r" show the private chat if there is one.

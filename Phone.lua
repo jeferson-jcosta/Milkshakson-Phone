@@ -920,6 +920,24 @@ function ns:SyncEditBox(min)
     e:SetAlpha(hide and 0 or 1)
     ns.ebSetting = false
     if e.EnableMouse then e:EnableMouse(not hide) end
+    ns:BackEditBox(e, typing, min)
+end
+
+-- While typing the box has a solid background: over the header (minimized) the
+-- professions showed through the text. A texture of the box itself: it follows
+-- the box's place, layer and visibility.
+function ns:BackEditBox(e, on, min)
+    local t = ns.ebBack
+    if not t then
+        if not (on and e.CreateTexture) then return end
+        t = Tex(e, "BACKGROUND", COL.input, 1, -8)
+        ns.ebBack = t
+    end
+    local o = min and 4 or 0 -- minimized: the whole height of the row
+    t:ClearAllPoints()
+    t:SetPoint("TOPLEFT", e, "TOPLEFT", -o, o)
+    t:SetPoint("BOTTOMRIGHT", e, "BOTTOMRIGHT", o, -o)
+    t:SetShown(on and true or false)
 end
 
 -- The game fades its typing box in and out by itself (chat window fading,
@@ -957,6 +975,7 @@ local function DockEditBox(on)
         ebHome = nil
         ns.docked = false
         ns.ebHidden = false
+        ns:BackEditBox(e, false)
         e:SetAlpha(1) -- back home: the game's own look
         if e.EnableMouse then e:EnableMouse(true) end
     end
@@ -3525,6 +3544,7 @@ function ns.OnChat(_, event, ...)
         local c = Store:Get(r.key)
         if c then
             c.sentAt = r.msg.t or time()
+            if ns.Slash then Safe(ns.Slash.Told, ns.Slash, r.key) end
             -- the light goes off after a while: redraw then
             if C_Timer and C_Timer.After then C_Timer.After(ns.HOT_SECS + 1, function() ns:Refresh() end) end
         end

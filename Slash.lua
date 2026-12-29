@@ -278,10 +278,17 @@ function S:Converted(box, before)
     local t = box:GetAttribute("chatType")
     if Secret(t) or not (t == e.id or (TYPE_OF[e.id] and TYPE_OF[e.id][t])) then return end -- (Escape, not taken)
     if e.key then S:Go(e) return end
-    if e.id ~= "WHISPER" and e.id ~= "REPLY" then return end
-    -- a private chat: only one that exists (the name may still be half typed)
-    local who = box:GetAttribute("tellTarget")
-    if Secret(who) or type(who) ~= "string" then return end
+    if e.id == "WHISPER" or e.id == "REPLY" then S:Private(box) end
+end
+
+-- The box is now whispering someone: that private chat (a new one for a player
+-- without any; it is only listed once it has messages).
+function S:Private(box)
+    if not (ns.docked and MayOpen()) then return end
+    local kind, who = box:GetAttribute("chatType"), box:GetAttribute("tellTarget")
+    if Secret(kind) or Secret(who) or type(who) ~= "string" or who == "" then return end
+    if kind ~= "WHISPER" and kind ~= "BN_WHISPER" then return end
+    local full = who
     who = who:lower()
     for _, c in pairs(Store:Char().convs) do
         if (c.kind == "whisper" or c.kind == "bn")
@@ -290,6 +297,18 @@ function S:Converted(box, before)
             return
         end
     end
+    if kind == "BN_WHISPER" then return end -- (its chat's key comes with the message)
+    local c = Store:Ensure("w:" .. who, "whisper", Ambiguate and Ambiguate(full, "short") or full)
+    c.target = c.target or full
+    S:Go({ id = "WHISPER", key = c.key })
+end
+
+-- My whisper went out: its chat, when I typed it here (not one an addon sent).
+function S:Told(key)
+    local at = S.tellAt
+    if not at or GetTime() - at > 5 then return end
+    S.tellAt = nil
+    S:Go({ id = "WHISPER", key = key })
 end
 
 local function Later(t, f) if C_Timer and C_Timer.After then C_Timer.After(t, f) end end
@@ -303,6 +322,10 @@ function S:Changed(e, user)
         S.prev, S.back, S.ended = nil, nil, before
         S:Hide()
         -- (only while typing: Enter is S:Sent, Escape goes nowhere)
+        if t and t ~= "" and e.HasFocus and e:HasFocus() then
+            local k = e:GetAttribute("chatType") -- (Enter resets it before S:Sent)
+            S.telling = not Secret(k) and (k == "WHISPER" or k == "BN_WHISPER")
+        end
         if t and before and e.HasFocus and e:HasFocus() then S:Converted(e, before) end
         return
     end
@@ -362,6 +385,8 @@ function S:Sent()
     local t = S.prev or S.ended
     S:End()
     S.ended = nil
+    if S.telling and not t and ns.docked then S.tellAt = GetTime() end
+    S.telling = nil
     if not (ns.docked and t) then return end
     local cmd = t:lower():match("^(/%S+)%s*$")
     local e = cmd and Find(cmd)
@@ -384,4 +409,20 @@ function S:Start()
     e:HookScript("OnTabPressed", function(self) ns.Safe(S.Tab, S, self) end)
     e:HookScript("OnEditFocusLost", function() ns.Safe(S.End, S) end)
     e:HookScript("OnHide", function() ns.Safe(S.End, S) end)
+    -- whisper started without typing "/w" (player menu, friends list, reply key):
+    -- the game fills the box a frame later
+    if hooksecurefunc then
+        local function started()
+            Later(0.1, function() if e.HasFocus and e:HasFocus() then ns.Safe(S.Private, S, e) end end)
+        end
+        local U = ChatFrameUtil
+        for _, n in ipairs({ "SendTellWithMessage", "SendBNetTell", "ReplyTell", "ReplyTell2" }) do
+            if type(U) == "table" and type(U[n]) == "function" then hooksecurefunc(U, n, started) end
+        end
+        if type(U) ~= "table" then -- older clients
+            for _, n in ipairs({ "ChatFrame_SendTell", "ChatFrame_SendBNetTell", "ChatFrame_ReplyTell", "ChatFrame_ReplyTell2" }) do
+                if type(_G[n]) == "function" then hooksecurefunc(n, started) end
+            end
+        end
+    end
 end
