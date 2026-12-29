@@ -4,6 +4,15 @@
 local ADDON, ns = ...
 
 ns.NOTES = {
+    { v = "0.11.1",
+      en = {
+        "**Whispers open their chat:** start a whisper (`/w`, `/r`, the player menu, the friends list) or send one, and the phone goes to that private chat, also with someone you never talked to. Whispers sent by addons don't open it.",
+        "**See-through typing box:** typing with the phone minimized showed the professions behind the text; the box now has a solid background.",
+      },
+      pt = {
+        "**Sussurros abrem a conversa:** comece um sussurro (`/w`, `/r`, menu do jogador, lista de amigos) ou envie um, e o celular vai para aquela conversa privada, mesmo com quem você nunca conversou. Sussurros enviados por addons não abrem.",
+        "Correção: **caixa de digitação transparente:** ao digitar com o celular minimizado, as profissões apareciam atrás do texto; agora a caixa tem fundo sólido.",
+      } },
     { v = "0.11.0",
       en = {
         "**\"/\" suggests commands:** typing \"/\" opens the phone and lists what fits: chats, your channels by number, commands of the game and of your addons, emotes (from the 2nd letter). Tab, Shift+Tab or a click picks one, Enter runs it. Protected commands (`/cast`, `/target`...) work as always but are not in the list.",

@@ -1,6 +1,6 @@
 # Changelog - Milkshakson - Phone
 
-## Unreleased
+## 0.11.1
 - **Whispering goes to that private chat:** when you start a whisper (`/w`, `/r`, the player menu, the friends list) or send one, the phone shows that player's chat, also for someone you never talked to. Whispers sent by addons don't open it.
 - **Fix: typing box see-through:** typing with the phone minimized showed the professions behind the text; the box now has a solid background.
 
