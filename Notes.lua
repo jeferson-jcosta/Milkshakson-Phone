@@ -4,6 +4,23 @@
 local ADDON, ns = ...
 
 ns.NOTES = {
+    { v = "0.11.0",
+      en = {
+        "**\"/\" suggests commands:** typing \"/\" opens the phone and lists what fits: chats, your channels by number, commands of the game and of your addons, emotes (from the 2nd letter). Tab, Shift+Tab or a click picks one, Enter runs it. Protected commands (`/cast`, `/target`...) work as always but are not in the list.",
+        "**`/g` goes to the guild chat:** `/g`, `/p`, `/s`, `/2`... show that chat as you type, and Enter on the command alone leaves you ready to write there. No guild, party or raid? It says so.",
+        "**The game's own chat in a party / raid:** joining minimizes the phone and brings the game's chat windows back; leaving gives the chat to the phone again. **On by default:** to keep the phone in groups, turn off \"Party\" and / or \"Raid\" in Options > Chat.",
+        "**Easier to read:** a \"New messages\" line above the first unread one, messages in a row from the same person in one block, and a button back to the newest message while you read older ones.",
+        "Lua error when opening a trainer inside a dungeon.",
+        "Restoring the phone marks the chat on screen as read, and with no chat open it says \"Pick a chat on the left\" instead of showing an empty header.",
+      },
+      pt = {
+        "**\"/\" sugere comandos:** digitar \"/\" abre o celular e lista o que combina: conversas, seus canais pelo número, comandos do jogo e dos seus addons, emotes (a partir da 2ª letra). Tab, Shift+Tab ou um clique escolhe, Enter executa. Comandos protegidos (`/cast`, `/target`...) funcionam como sempre, mas não aparecem na lista.",
+        "**`/g` vai para o chat da guilda:** `/g`, `/p`, `/s`, `/2`... mostram a conversa enquanto você digita, e Enter só com o comando já deixa você pronto para escrever nela. Sem guilda, grupo ou raide? Ele avisa.",
+        "**Chat padrão do jogo em grupo / raide:** ao entrar, o celular minimiza e as janelas de chat do jogo voltam; ao sair, o celular assume o chat de novo. **Vem ligado:** para manter o celular em grupo, desligue \"Grupo\" e / ou \"Raide\" em Opções > Chat.",
+        "**Mais fácil de ler:** linha \"Mensagens novas\" acima da primeira não lida, mensagens seguidas da mesma pessoa num bloco só, e um botão para voltar à mais recente enquanto você lê as antigas.",
+        "Correção: erro de Lua ao abrir um treinador dentro de uma masmorra.",
+        "Correção: restaurar o celular marca como lida a conversa na tela, e sem conversa aberta ele mostra \"Escolha uma conversa à esquerda\" em vez de um cabeçalho vazio.",
+      } },
     { v = "0.10.0",
       en = {
         "**Console chat:** what the game or an addon writes straight into the chat window (`/run print(...)`, `/dump`, addon messages, the Auction House) goes to a \"Console\" chat. Right after a slash command you type, the phone opens it.",
