@@ -102,19 +102,25 @@ local function Find(cmd)
     end
 end
 
+-- Why a chat command leads nowhere now ("You are not in a guild"), or nil.
+local function Off(e)
+    if e.when and not e.when() then return L["SLASH_NO_" .. e.key] end
+end
+
 -- What fits what was typed: the exact one, chats, channels, commands, emotes.
 function S:Match(typed)
     typed = typed:lower()
     local out = {}
     local function try(e)
-        if e.when and not e.when() then return end
+        local off = Off(e) -- typed in full it is listed with the reason, else left out
         if e.rank == 4 and #typed < 3 then return end -- (hundreds of emotes: from the 2nd letter)
         local best
         for _, c in ipairs(e.cmds) do
             if c == typed then best = c break end
             if c:sub(1, #typed) == typed and (not best or #c < #best) then best = c end
         end
-        if best then out[#out + 1] = { e = e, cmd = best, exact = best == typed } end
+        if off and best ~= typed then return end
+        if best then out[#out + 1] = { e = e, cmd = best, exact = best == typed, off = off } end
     end
     for _, e in ipairs(S:Collect()) do try(e) end
     for _, e in ipairs(ChannelEntries()) do try(e) end
@@ -144,6 +150,16 @@ local function Build()
     f.hint:SetPoint("BOTTOMLEFT", 8, 5)
     f.hint:SetPoint("RIGHT", -8, 0)
     f.hint:SetWordWrap(false)
+    -- never left behind: the box closed or lost the focus in any way -> closed too
+    -- (runs only while the list is on screen)
+    local acc = 0
+    f:SetScript("OnUpdate", function(_, dt)
+        acc = acc + dt
+        if acc < 0.1 then return end
+        acc = 0
+        local e = Box()
+        if not (e and e:IsShown() and e:HasFocus()) then ns.Safe(S.End, S) end
+    end)
     f:Hide()
     S.frame = f
 end
@@ -184,7 +200,9 @@ function S:Draw()
         local r, m = RowOf(i), S.list[i + off]
         r.item = m
         r.cmd:SetText(m.cmd)
-        local label = m.e.label
+        local label = m.off or m.e.label
+        local c = m.off and C.sub or C.text
+        r.cmd:SetTextColor(c[1], c[2], c[3])
         if not label then -- a command: its other names
             local t = {}
             for _, c in ipairs(m.e.cmds) do if c ~= m.cmd and #t < 2 then t[#t + 1] = c end end
@@ -233,7 +251,7 @@ end
 -- and the game itself turns "/g " into the guild header.
 function S:Pick(m)
     local e = Box()
-    if not (e and m) then return end
+    if not (e and m) or m.off then return end
     S.back = nil
     S:Go(m.e)
     S:Hide()
@@ -279,6 +297,7 @@ local function Later(t, f) if C_Timer and C_Timer.After then C_Timer.After(t, f)
 function S:Changed(e, user)
     if not (ns.docked and ns.settings) then return end
     local t = Text(e)
+    if t and t:sub(1, 1) == "/" and not (e.HasFocus and e:HasFocus()) then return end -- not being typed
     if not t or t:sub(1, 1) ~= "/" then
         local before = S.prev
         S.prev, S.back, S.ended = nil, nil, before
@@ -341,11 +360,18 @@ end
 -- Runs after the game's own Enter, which has already closed the box.
 function S:Sent()
     local t = S.prev or S.ended
+    S:End()
     S.ended = nil
     if not (ns.docked and t) then return end
     local cmd = t:lower():match("^(/%S+)%s*$")
     local e = cmd and Find(cmd)
-    if not (e and e.key and S:Go(e)) then return end
+    if not (e and e.key) then return end
+    local off = Off(e)
+    if off then
+        if UIErrorsFrame and UIErrorsFrame.AddMessage then UIErrorsFrame:AddMessage(off, 1, 0.3, 0.3) end
+        return
+    end
+    if not S:Go(e) then return end
     Later(0, function() if ns.OpenKey() == e.key and not Min() then ns.Safe(ns.Compose, ns) end end)
 end
 

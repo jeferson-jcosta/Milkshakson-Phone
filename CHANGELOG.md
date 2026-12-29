@@ -2,7 +2,7 @@
 
 ## Unreleased
 - **"/" suggests commands:** typing "/" opens the phone and lists what fits above the typing box: chats, your channels by number, commands of the game and of your addons, emotes (from the 2nd letter). Tab / Shift+Tab or a click picks one, Enter runs it. Protected commands (/cast, /target...) work as always but are not listed. After the command the phone minimizes again if "/" was what opened it. Options "Typing "/": suggest commands" and "Typing "/" opens the minimized phone" (on).
-- **"/g" goes to the guild chat:** a chat command (/g, /p, /s, /2...) shows that chat as you type it, and Enter on the command alone leaves the typing box ready there; "/w Name" and "/r" show the private chat if there is one.
+- **"/g" goes to the guild chat:** a chat command (/g, /p, /s, /2...) shows that chat as you type it, and Enter on the command alone leaves the typing box ready there (not in a guild / party / raid: it says so); "/w Name" and "/r" show the private chat if there is one.
 - **The game's own chat in a raid / party:** joining minimizes the phone and brings the game's chat windows back; leaving gives the chat to the phone again (in combat it waits for the end of the fight). One option for raid, one for party (both on).
 - **Easier to read chats:** a "New messages" line above the first unread message, messages in a row from the same person grouped in one block, and a button to go back to the newest message (with how many came in) while you read older ones.
 - Restoring the phone marks the chat on screen as read.

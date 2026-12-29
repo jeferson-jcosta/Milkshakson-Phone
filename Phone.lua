@@ -2784,6 +2784,8 @@ function ns:Minimize(v)
     if not v and openKey and phone:IsShown() then -- the open chat is on screen again: read
         ns:MarkNew(openKey)
         Store:Read(openKey)
+    elseif not v and not openKey then
+        RenderChat() -- no chat open: "pick a chat", not an empty header
     end
     UpdatePills()
     if not v then ns:Refresh() end
