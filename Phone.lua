@@ -3530,6 +3530,7 @@ function ns.OnChat(_, event, ...)
     local r, why = Route:Classify(event, ...)
     if not r then
         if why == "secret" then
+            if ns.Slash then ns.Slash:LinkBack(nil, true) end
             local sh = settings.groupFeed and ns:LiveLine(event, ...)
             if not sh then ns:Blocked(event) end
         end
@@ -3540,6 +3541,7 @@ function ns.OnChat(_, event, ...)
     local old = Store:Get(r.key)
     if old and old.archived ~= nil and not (r.msg and r.msg.out) then old.archived = nil end -- a new message brings it back
     Safe(Store.Add, Store, r, ns:IsOpen(r.key))
+    if r.msg and r.msg.out and ns.Slash then ns.Slash:LinkBack(r.msg.text) end
     if r.msg and r.msg.out and (r.kind == "whisper" or r.kind == "bn") then
         local c = Store:Get(r.key)
         if c then

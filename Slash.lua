@@ -313,9 +313,79 @@ end
 
 local function Later(t, f) if C_Timer and C_Timer.After then C_Timer.After(t, f) end end
 
+---------------------------------------------------------------------------
+-- Item / quest links: what happened to them, step by step (user, 2026-12-31: a
+-- link from the bags "does not show"). MilkshaksonPhoneDB.linkLog, last 30.
+---------------------------------------------------------------------------
+local function HasLink(t) return type(t) == "string" and t:find("|H", 1, true) ~= nil end
+
+function S:Note(what)
+    if not ns.settings then return end
+    local e, log = Box(), ns.settings.linkLog or {}
+    ns.settings.linkLog = log
+    local function get(f, ...)
+        if type(f) ~= "function" then return "-" end
+        local ok, v = pcall(f, ...)
+        if not ok then return "error" elseif Secret(v) then return "secret" end
+        return tostring(v)
+    end
+    log[#log + 1] = ("%s | %s | chat %s, shown %s, focus %s, alpha %s | min %s, docked %s | combat %s, lockdown %s, place %s"):format(
+        date("%d/%m %H:%M:%S"), what, get(e and e.GetAttribute, e, "chatType"), get(e and e.IsShown, e),
+        get(e and e.HasFocus, e), get(e and e.GetAlpha, e), tostring(ns.settings.min), tostring(ns.docked),
+        get(InCombatLockdown), get(C_ChatInfo and C_ChatInfo.InChatMessagingLockdown),
+        get(function() return (select(2, GetInstanceInfo())) end))
+    while #log > 30 do table.remove(log, 1) end
+end
+
+-- The game refused what the box sent (it does with text an addon has touched,
+-- in some fights): say so, instead of a message that just vanishes.
+local function Refused()
+    if not (S.refusedAt and S.sentAt) or math.abs(S.refusedAt - S.sentAt) > 1 then return end
+    S.refusedAt = nil
+    if UIErrorsFrame and UIErrorsFrame.AddMessage then UIErrorsFrame:AddMessage(L.SEND_REFUSED, 1, 0.3, 0.3) end
+end
+
+local watch = CreateFrame("Frame")
+for _, ev in ipairs({ "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN" }) do pcall(watch.RegisterEvent, watch, ev) end
+watch:SetScript("OnEvent", function(_, event, addon, func)
+    if (event ~= "ADDON_ACTION_BLOCKED" and event ~= "ADDON_ACTION_FORBIDDEN") or addon ~= "Milkshakson-Phone" then return end
+    S:Note(event .. " " .. tostring(func))
+    S.refusedAt = GetTime()
+    Refused()
+end)
+
+function S:LinkTyped(t)
+    if HasLink(t) then
+        if not S.link then S.link = true; S:Note("link in the box") end
+    elseif t and t ~= "" then
+        S.link = nil
+    end
+end
+
+-- (after the game's own Enter)
+function S:LinkSent()
+    S.sentAt = GetTime()
+    Refused()
+    if not S.link then return end
+    S.link, S.waiting = nil, true
+    S:Note("sent")
+    Later(3, function()
+        if S.waiting then S.waiting = nil; S:Note("nothing came back") end
+    end)
+end
+
+-- From ns.OnChat: my message came back from the game (or as a secret value).
+function S:LinkBack(text, secret)
+    if not S.waiting or not (secret or HasLink(text)) then return end
+    S:Note(secret and "a hidden message came" or "came back")
+    if not secret then S.waiting = nil end
+end
+
 function S:Changed(e, user)
-    if not (ns.docked and ns.settings) then return end
+    if not ns.settings then return end
     local t = Text(e)
+    S:LinkTyped(t)
+    if not ns.docked then return end
     if t and t:sub(1, 1) == "/" and not (e.HasFocus and e:HasFocus()) then return end -- not being typed
     if not t or t:sub(1, 1) ~= "/" then
         local before = S.prev
@@ -382,6 +452,7 @@ end
 -- Enter on a chat command alone ("/g"): its chat, with the box ready to type.
 -- Runs after the game's own Enter, which has already closed the box.
 function S:Sent()
+    S:LinkSent()
     local t = S.prev or S.ended
     S:End()
     S.ended = nil
